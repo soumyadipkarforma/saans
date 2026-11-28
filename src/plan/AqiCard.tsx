@@ -17,7 +17,7 @@ export function AqiCard({ air, status, now, city }: Props): JSX.Element {
   const tr = useT();
   const title = city ? tr('aqi.titleCity', { city }) : tr('aqi.title');
 
-  let body;
+  let body: JSX.Element;
   if (status === 'ready' && air) {
     body = (
       <>

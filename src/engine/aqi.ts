@@ -1,7 +1,7 @@
 import type { AqiBand } from '../types';
 import { AQI_MAX, PM10_BREAKPOINTS, PM25_BREAKPOINTS } from './constants';
 
-export type Pollutant = 'pm25' | 'pm10';
+type Pollutant = 'pm25' | 'pm10';
 
 const BREAKPOINTS: Record<Pollutant, readonly (readonly [number, number])[]> = {
   pm25: PM25_BREAKPOINTS,

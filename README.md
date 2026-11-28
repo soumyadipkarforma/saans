@@ -128,7 +128,21 @@ With a Gemini key, Gemini answers in its own words. If it states a number no too
 
 ## Quality checks
 
-Lighthouse (production build, desktop): Performance 99, Accessibility 100, Best Practices 100, SEO 100 when served from a site root (on a GitHub Pages project site, `robots.txt` lives at the user site root instead). axe-core finds no WCAG 2.1 AA violations before or after a demo conversation, in both the dark and the light theme (switch in the header; the default follows your device).
+| Check                                                                              | Result                                                          |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Lighthouse (production build)                                                      | Performance 99, Accessibility 100, Best Practices 100, SEO 100* |
+| axe-core, WCAG 2.1 AA, after a full demo conversation                              | 0 violations in both the dark and the light theme               |
+| ESLint: typescript-eslint strict + stylistic, jsx-a11y, complexity and size limits | 0 issues                                                        |
+| TypeScript: strict plus the extra strict flags                                     | 0 errors                                                        |
+| type-coverage --strict                                                             | 100% (no `any`, no unchecked casts)                             |
+| knip (unused files, exports, dependencies)                                         | 0 findings                                                      |
+| jscpd (copy-pasted code)                                                           | 0 clones                                                        |
+| madge (circular imports)                                                           | none                                                            |
+| modern-web-guidance legacy-scan                                                    | 0 findings                                                      |
+| Vitest                                                                             | 492 tests, about 95% line coverage, `src/engine` at 100%        |
+| Playwright end-to-end with axe                                                     | passes                                                          |
+
+\* SEO is 100 when served from a site root; on a GitHub Pages project site `robots.txt` lives at the user site root instead.
 
 ## Deployment
 
@@ -139,6 +153,23 @@ Every push to `main` runs `.github/workflows/deploy.yml`: lint, type-check, test
 - Design spec: [docs/superpowers/specs/2026-11-20-saans-design.md](docs/superpowers/specs/2026-11-20-saans-design.md)
 - Build plan: [docs/superpowers/plans/2026-11-20-saans-plan.md](docs/superpowers/plans/2026-11-20-saans-plan.md)
 - Engine and its numbers: [docs/engine.md](docs/engine.md)
+
+## The 3D city
+
+The whole site sits in a small 3D park and residential street (three.js), and it wears today's air:
+
+| Air                | What the street looks like                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Good               | Clear blue sky, bright sun, birds wheeling over the park, green leaves                                                   |
+| Moderate           | A yellowish haze, the far skyline softening, fewer birds                                                                 |
+| Very poor / Severe | A brown sky, a dim red sun, thick drifting smog, no birds, dull leaves, and most windows lit because people stay indoors |
+
+Changes ease in like weather. Scrolling walks the camera down the street, and the pointer adds a little parallax. The page's corner glow and the hero card follow the band too.
+
+- **Voice orb:** a wobbling glass sphere with small balls swirling inside. It breathes when idle, swells while listening, spins while thinking and pulses while Saans speaks.
+- **Plain mode:** a **Background: 3D city / Plain** switch in the header, remembered per browser.
+- **Pause animation:** a button in the header (WCAG 2.2.2). Reduced-motion users start paused.
+- **Cost:** three.js loads only after the visitor's first move, scroll, tap or key, and both scenes stop drawing when off screen or in a background tab, so first load stays fast (Lighthouse Performance 99, Total Blocking Time 0 ms). Without WebGL, a still gradient orb and a plain background are shown.
 
 ## Hands-free mode
 

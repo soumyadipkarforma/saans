@@ -11,7 +11,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/main.tsx', 'src/test/**', 'src/**/*.test.{ts,tsx}'],
+      exclude: [
+        'src/main.tsx',
+        'src/test/**',
+        'src/**/*.test.{ts,tsx}',
+        // WebGL drawing code: jsdom has no WebGL, so these are checked in the browser (e2e), not here.
+        'src/three/{CityScene,VoiceOrb,loop,orbShaders,cityEnvironment,cityTown,cityKit}.{ts,tsx}',
+      ],
       thresholds: {
         lines: 80,
         branches: 80,

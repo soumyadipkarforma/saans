@@ -246,5 +246,15 @@
   "q.notUnderstood": "Sorry, I didn't catch that.",
   "header.theme": "Theme",
   "theme.dark": "Dark",
-  "theme.light": "Light"
+  "theme.light": "Light",
+  "motion.pause": "Pause animation",
+  "motion.play": "Play animation",
+  "hero.kicker": "Smog-safe days for Indian families",
+  "hero.title": "Breathe easier today",
+  "hero.sub": "Tell Saans your city, who is at home and your plans. It checks the live air and shows how much smog each choice keeps out of your lungs.",
+  "hero.titleBand": "{band} air today",
+  "hero.subBand": "AQI {aqi}: {meaning}. The street behind this text shows how that looks.",
+  "header.backdrop": "Background",
+  "backdrop.city": "3D city",
+  "backdrop.plain": "Plain"
 }

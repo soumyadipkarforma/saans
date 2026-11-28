@@ -10,7 +10,7 @@ import { createGeminiAssistant } from './toolLoop';
 const WINDOW_MS = 60_000;
 
 // The Gemini SDK is a separate chunk, fetched only when a key is actually used.
-export function lazyGeminiClient(apiKey: string): LlmClient {
+function lazyGeminiClient(apiKey: string): LlmClient {
   let client: Promise<LlmClient> | undefined;
   return {
     async generate(req) {

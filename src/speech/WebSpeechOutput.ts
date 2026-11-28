@@ -14,7 +14,7 @@ export function firstSentences(text: string): string {
 }
 
 // Screen text reads badly aloud: drop the source note in brackets, spell out units.
-export function forSpeech(text: string): string {
+function forSpeech(text: string): string {
   return text
     .replace(/\s*\([^)]*\)/g, '')
     .replace(/µg\/m³/g, ' micrograms per cubic metre')

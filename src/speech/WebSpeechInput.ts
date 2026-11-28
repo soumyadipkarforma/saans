@@ -16,11 +16,25 @@ interface ResultEvent {
   results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>;
 }
 type Ctor = new () => Recognition;
-type Listener = (arg: never) => void;
+// What each event hands its listeners.
+interface Events {
+  partial: string;
+  final: string;
+  error: SpeechErrorCode;
+  end: undefined;
+}
+type Listeners = { [K in keyof Events]: Set<(arg: Events[K]) => void> };
+
+// Chrome and Edge expose the recogniser under a prefix; lib.dom does not declare either name.
+declare global {
+  interface Window {
+    SpeechRecognition?: Ctor;
+    webkitSpeechRecognition?: Ctor;
+  }
+}
 
 function findCtor(): Ctor | undefined {
-  const w = window as unknown as { SpeechRecognition?: Ctor; webkitSpeechRecognition?: Ctor };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition;
+  return window.SpeechRecognition ?? window.webkitSpeechRecognition;
 }
 
 function mapError(error: string): SpeechErrorCode {
@@ -30,15 +44,23 @@ function mapError(error: string): SpeechErrorCode {
 }
 
 export class WebSpeechInput implements SpeechInput {
-  private listeners = new Map<string, Set<Listener>>();
+  private readonly listeners: Listeners = {
+    partial: new Set(),
+    final: new Set(),
+    error: new Set(),
+    end: new Set(),
+  };
   private recognition: Recognition | null = null;
 
   isSupported(): boolean {
     return findCtor() !== undefined;
   }
 
-  private emit(event: string, arg?: unknown) {
-    this.listeners.get(event)?.forEach((cb) => (cb as (a: unknown) => void)(arg));
+  private emit<K extends keyof Events>(event: K, arg: Events[K]): void {
+    const set: Set<(arg: Events[K]) => void> = this.listeners[event];
+    set.forEach((cb) => {
+      cb(arg);
+    });
   }
 
   start(lang: Lang): void {
@@ -57,7 +79,7 @@ export class WebSpeechInput implements SpeechInput {
       if (text) this.emit(last?.isFinal ? 'final' : 'partial', text);
     };
     r.onerror = (e) => this.emit('error', mapError(e.error));
-    r.onend = () => this.emit('end');
+    r.onend = () => this.emit('end', undefined);
     this.recognition = r;
     try {
       r.start();
@@ -70,13 +92,9 @@ export class WebSpeechInput implements SpeechInput {
     this.recognition?.stop();
   }
 
-  on(event: 'partial' | 'final', cb: (text: string) => void): () => void;
-  on(event: 'error', cb: (code: SpeechErrorCode) => void): () => void;
-  on(event: 'end', cb: () => void): () => void;
-  on(event: string, cb: Listener): () => void {
-    const set = this.listeners.get(event) ?? new Set<Listener>();
+  on<K extends keyof Events>(event: K, cb: (arg: Events[K]) => void): () => void {
+    const set: Set<(arg: Events[K]) => void> = this.listeners[event];
     set.add(cb);
-    this.listeners.set(event, set);
     return () => {
       set.delete(cb);
     };

@@ -1,12 +1,11 @@
-import { GoogleGenAI, type Content } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 import { GEMINI_MODEL, GEMINI_TIMEOUT_MS } from '../config';
 import { LlmError, type LlmClient } from './llmClient';
 
-export { LlmError };
 const RETRY_DELAY_MS = 800;
 
 function classify(e: unknown): { error: LlmError; retry: boolean } {
-  const status = (e as { status?: unknown }).status;
+  const status = typeof e === 'object' && e !== null && 'status' in e ? e.status : undefined;
   const message = e instanceof Error ? e.message : '';
   // No HTTP status means a timeout or network failure.
   if (typeof status !== 'number') return { error: new LlmError('geminiDown'), retry: true };
@@ -29,11 +28,10 @@ export function geminiClient(
         try {
           const res = await ai.models.generateContent({
             model,
-            contents: contents as Content[],
+            contents,
             config: {
               systemInstruction: system,
-              // The SDK tool type is a deep union; tools.ts builds it, so a cast is safe here.
-              tools: tools as never,
+              tools,
               httpOptions: { timeout: GEMINI_TIMEOUT_MS },
               ...(signal && { abortSignal: signal }),
             },

@@ -15,7 +15,7 @@ const CHIP_KEYS: Record<FollowUpKind, string> = {
   playAt5: 'chip.childPlay',
   explainAqi: 'chip.explain',
 };
-const KINDS = Object.keys(CHIP_KEYS) as FollowUpKind[];
+const KINDS: FollowUpKind[] = ['workFromHome', 'playAt5', 'explainAqi'];
 const LANGS: Lang[] = ['en', 'hi'];
 const PLAY_HOUR = 17;
 
@@ -32,7 +32,7 @@ export function followUpKind(text: string): FollowUpKind | null {
   return chip ?? TYPED.find(([re]) => re.test(text))?.[1] ?? null;
 }
 
-export interface FollowUpContext {
+interface FollowUpContext {
   lang: Lang;
   city: string;
   air: AirReading;

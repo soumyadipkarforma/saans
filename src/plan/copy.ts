@@ -1,7 +1,7 @@
 import type { Activity, PlanItem, Swap, Tip } from '../types';
 
-export type Params = Record<string, string | number>;
-export type Translate = (key: string, params?: Params) => string;
+type Params = Record<string, string | number>;
+type Translate = (key: string, params?: Params) => string;
 
 const HOUR_PARAMS = new Set(['hour', 'from', 'to']);
 

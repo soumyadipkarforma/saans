@@ -2,11 +2,9 @@ import type { Location } from '../types';
 import { coordKey, TtlCache } from './cache';
 import { type AirAndForecast, fetchAirAndForecast } from './openMeteo';
 
-export { AirUnavailableError } from './openMeteo';
-
 const CACHE_TTL_MS = 600_000;
 
-export type AirFetcher = (loc: Location, now: Date) => Promise<AirAndForecast>;
+type AirFetcher = (loc: Location, now: Date) => Promise<AirAndForecast>;
 
 export interface AirService {
   getAir(loc: Location, now: Date): Promise<AirAndForecast>;

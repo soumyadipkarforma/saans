@@ -1,13 +1,13 @@
 import type { ForecastHour } from '../types';
 
-export interface WindowOpts {
+interface WindowOpts {
   fromHour: number;
   toHour: number;
   lengthH: number;
   /** YYYY-MM-DD, IST calendar day */
   day: string;
 }
-export interface Window {
+interface Window {
   startHour: number;
   meanPm25: number;
 }

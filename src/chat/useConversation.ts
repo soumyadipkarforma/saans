@@ -40,7 +40,7 @@ function saveProfile(profile: Profile | null) {
   }
 }
 
-export interface Conversation {
+interface Conversation {
   messages: ChatMessage[];
   profile: Profile;
   turn: AssistantTurn | null;

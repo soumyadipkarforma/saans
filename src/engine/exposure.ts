@@ -6,9 +6,8 @@ import {
   type ActivityLevel,
 } from './constants';
 
-export type { ActivityLevel } from './constants';
-export type Environment = keyof typeof ENVIRONMENT_FACTORS;
-export type Mask = keyof typeof MASK_FACTORS;
+type Environment = keyof typeof ENVIRONMENT_FACTORS;
+type Mask = keyof typeof MASK_FACTORS;
 
 const MODE_ENVIRONMENT: Record<TravelMode, Environment> = {
   petrolCar: 'carWindowsOpen',

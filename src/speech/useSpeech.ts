@@ -16,7 +16,7 @@ function readMuted(): boolean {
   }
 }
 
-export interface SpeechIo {
+interface SpeechIo {
   input: SpeechInput;
   output: SpeechOutput;
 }
@@ -41,7 +41,7 @@ export interface Speech {
 
 export function useSpeech(onFinal: (text: string) => void, io?: SpeechIo): Speech {
   const { lang } = useLang();
-  const { input, output } = useMemo(
+  const { input, output } = useMemo<SpeechIo>(
     () => io ?? { input: new WebSpeechInput(), output: new WebSpeechOutput() },
     [io],
   );

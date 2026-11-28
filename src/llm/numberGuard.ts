@@ -118,8 +118,9 @@ function misattributed(reply: string, facts: Readings): boolean {
       .replace(/[*_`~#>()[\]{}“”"'‘’=≈→,;]/g, ' ')
       .replace(/(?<!\d):|:(?!\d)/g, ' ');
     const words = text.split(/\s+/).filter(Boolean);
-    let current = words.map(kindOf).find((k) => k !== undefined);
-    if (!current) return false;
+    const first = words.map(kindOf).find((k) => k !== undefined);
+    if (!first) return false;
+    let current = first;
     return words.some((w, i) => {
       const kind = kindOf(w);
       if (kind) {
@@ -128,9 +129,7 @@ function misattributed(reply: string, facts: Readings): boolean {
       }
       const time = badClockTime(w, words[i + 1] ?? '', facts.hours);
       if (time !== null) return time;
-      return (w.match(new RegExp(NUM, 'g')) ?? []).some(
-        (n) => !facts[current as 'aqi'].has(Number(n)),
-      );
+      return (w.match(new RegExp(NUM, 'g')) ?? []).some((n) => !facts[current].has(Number(n)));
     });
   });
 }

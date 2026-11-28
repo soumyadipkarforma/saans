@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 
-export type UpstreamKind = 'timeout' | 'http' | 'schema' | 'network';
+type UpstreamKind = 'timeout' | 'http' | 'schema' | 'network';
 
 export class UpstreamError extends Error {
   readonly kind: UpstreamKind;
@@ -14,7 +14,7 @@ export class UpstreamError extends Error {
   }
 }
 
-export interface FetchJsonOptions {
+interface FetchJsonOptions {
   timeoutMs?: number;
   signal?: AbortSignal;
 }
@@ -29,10 +29,14 @@ export async function fetchJson<T>(
 ): Promise<T> {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const controller = new AbortController();
-  // The abort reason tells our own timeout apart from a caller's cancel.
-  const timeoutReason = Symbol('timeout');
-  const timer = setTimeout(() => controller.abort(timeoutReason), timeoutMs);
-  const timedOut = () => controller.signal.reason === timeoutReason;
+  // Our own timeout, told apart from a caller's cancel. An object field, not a local, so the
+  // checks after each await read the current value.
+  const state = { timedOut: false };
+  const timer = setTimeout(() => {
+    state.timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const timedOut = () => state.timedOut;
   const onCallerAbort = () => controller.abort();
   opts.signal?.addEventListener('abort', onCallerAbort);
   const timeoutError = () =>

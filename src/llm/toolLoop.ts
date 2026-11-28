@@ -1,3 +1,4 @@
+import type { Content, Part } from '@google/genai';
 import type { Assistant } from '../chat/useConversation';
 import type { AirService } from '../data/airService';
 import type { searchIndia } from '../data/geocode';
@@ -227,7 +228,7 @@ export function createGeminiAssistant(deps: {
     // code-built assistant instead, so this only carries the profile and the flags.
     const handOff = (guarded: boolean) => turn({ degraded: true, guarded });
 
-    const contents: unknown[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
+    const contents: Content[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
     const tools = [{ functionDeclarations: toolDeclarations }];
     let retried = false;
     // A function, not an inline check: the budget can run out while a call is awaited.
@@ -271,10 +272,12 @@ export function createGeminiAssistant(deps: {
       contents.push(
         res.modelContent ?? {
           role: 'model',
-          parts: res.calls.map((c) => ({ functionCall: { name: c.name, args: c.args } })),
+          parts: res.calls.map((c) => ({
+            functionCall: { name: c.name, ...(c.args && { args: c.args }) },
+          })),
         },
       );
-      const parts = [];
+      const parts: Part[] = [];
       for (const call of res.calls) {
         let response: Record<string, unknown>;
         try {
@@ -285,6 +288,8 @@ export function createGeminiAssistant(deps: {
         if (candidates.length > 0) {
           return turn({ reply: say('reply.pickCity'), chips: candidates.map(label) });
         }
+        // Plain JSON sent over the wire; the SDK's FunctionResponse class adds nothing here.
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
         parts.push({ functionResponse: { name: call.name, response } });
       }
       contents.push({ role: 'user', parts });

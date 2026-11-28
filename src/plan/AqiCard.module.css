@@ -3,10 +3,9 @@
  * The band name is always printed, so colour is never the only signal.
  */
 .card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 1rem;
+  composes: glass from global;
+  border-radius: calc(var(--radius) * 2);
+  padding: 1.25rem;
 }
 
 .reading {

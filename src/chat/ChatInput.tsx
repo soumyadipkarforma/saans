@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type SyntheticEvent, type JSX } from 'reac
 import { useT } from '../i18n/i18n';
 import styles from './chat.module.css';
 
-export const MAX_CHARS = 500;
+const MAX_CHARS = 500;
 
 interface Props {
   onSend: (text: string) => void;

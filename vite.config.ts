@@ -30,4 +30,7 @@ export default defineConfig({
   // GitHub Pages serves the app under /<repo>/; the deploy workflow sets BASE_PATH.
   base: process.env.BASE_PATH ?? '/',
   plugins: [react(), securityMeta()],
+  // three.js core is one ~575 kB (143 kB gzipped) chunk, fetched only after the visitor's first
+  // interaction, never on the loading path, so the default 500 kB warning does not apply to it.
+  build: { chunkSizeWarningLimit: 600 },
 });

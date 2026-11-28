@@ -19,8 +19,11 @@ import { placeName } from './llm/area';
 import { createAssistant } from './llm/assistant';
 import { AqiCard, type AirStatus } from './plan/AqiCard';
 import { MicButton } from './speech/MicButton';
-import { useSpeech } from './speech/useSpeech';
-import { LocationSchema, type AssistantTurn, type ChatMessage } from './types';
+import { useSpeech, type Speech } from './speech/useSpeech';
+import { Hero } from './Hero';
+import { CityBackdrop, OrbStage, useBackdrop, useMotion, useTilt } from './three/Stage';
+import type { OrbMode } from './three/VoiceOrb';
+import { LocationSchema, type AirReading, type AssistantTurn, type ChatMessage } from './types';
 
 // The plan screen is only needed once the plan column is shown, so it loads on demand.
 const PlanView = lazy(() => import('./plan/PlanView'));
@@ -28,20 +31,32 @@ const PlanView = lazy(() => import('./plan/PlanView'));
 const REPO_URL = 'https://github.com/soumyadipkarforma/saans';
 const airService = createAirService();
 
+// The orb shows whose turn it is.
+function orbMode(speech: Speech, thinking: boolean): OrbMode {
+  if (speech.listening) return 'listening';
+  if (thinking) return 'thinking';
+  return speech.speaking ? 'speaking' : 'idle';
+}
+
 // Which turn the air card and plan show, and the card's state.
 // A turn with no air and no failure (picking a place, not found) keeps showing the last good reading.
 function airView(
   turn: AssistantTurn | null,
   lastGood: AssistantTurn | null,
   thinking: boolean,
-): { shown: AssistantTurn | null; airStatus: AirStatus; place: string | undefined } {
+): {
+  shown: AssistantTurn | null;
+  airStatus: AirStatus;
+  place: string | undefined;
+  air: AirReading | null;
+} {
   const shown = turn && !turn.air && turn.notice !== 'airUnavailable' ? lastGood : turn;
   let airStatus: AirStatus = 'idle';
   if (thinking) airStatus = 'loading';
   else if (shown?.air) airStatus = 'ready';
   else if (shown?.notice === 'airUnavailable') airStatus = 'unavailable';
   const at = shown?.profile.location;
-  return { shown, airStatus, place: at && placeName(at) };
+  return { shown, airStatus, place: at && placeName(at), air: shown?.air ?? null };
 }
 
 export function App({ assistant: injected }: { assistant?: Assistant }): JSX.Element {
@@ -89,7 +104,10 @@ export function App({ assistant: injected }: { assistant?: Assistant }): JSX.Ele
     void send(text);
   }
 
-  const { shown, airStatus, place } = airView(turn, lastGood, thinking);
+  const { shown, airStatus, place, air } = airView(turn, lastGood, thinking);
+  const motion = useMotion();
+  const backdrop = useBackdrop();
+  useTilt(motion.paused);
   const notice = turn?.notice === 'airUnavailable' ? undefined : turn?.notice;
 
   const [fill, setFill] = useState<{ text: string } | null>(null);
@@ -150,7 +168,16 @@ export function App({ assistant: injected }: { assistant?: Assistant }): JSX.Ele
       <a className="skip-link" href="#main">
         {tr('skip.toMain')}
       </a>
-      <Header hasKey={hasKey} onOpenKey={() => setKeyOpen(true)} aiButton={aiButton} />
+      <CityBackdrop band={air?.band ?? null} paused={motion.paused} kind={backdrop.kind} />
+      <Header
+        hasKey={hasKey}
+        onOpenKey={() => setKeyOpen(true)}
+        aiButton={aiButton}
+        motionPaused={motion.paused}
+        onToggleMotion={motion.toggle}
+        backdrop={backdrop.kind}
+        onBackdrop={backdrop.setKind}
+      />
       <KeyDialog
         open={keyOpen}
         onChange={setHasKey}
@@ -159,9 +186,11 @@ export function App({ assistant: injected }: { assistant?: Assistant }): JSX.Ele
           aiButton.current?.focus();
         }}
       />
+      <Hero air={air} place={place} />
       <main id="main" tabIndex={-1} className={styles.layout}>
         <section aria-labelledby="chat-heading" className={styles.card}>
           <h2 id="chat-heading">{tr('chat.title')}</h2>
+          <OrbStage mode={orbMode(speech, thinking)} paused={motion.paused} />
           <MessageList messages={messages} thinking={thinking} />
           {notice && (
             <p role="status" className={styles.muted}>
@@ -187,7 +216,7 @@ export function App({ assistant: injected }: { assistant?: Assistant }): JSX.Ele
           {locMsg && <p role="status">{tr(locMsg)}</p>}
         </section>
         <div className={styles.plan}>
-          <AqiCard air={shown?.air ?? null} status={airStatus} now={turnAt} city={place} />
+          <AqiCard air={air} status={airStatus} now={turnAt} city={place} />
           {shown?.plan && (
             <Suspense fallback={<p>{tr('plan.loading')}</p>}>
               <PlanView plan={shown.plan} activities={shown.profile.activities} />

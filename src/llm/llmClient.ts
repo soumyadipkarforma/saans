@@ -1,20 +1,23 @@
-// Kept apart from geminiClient so the main bundle never pulls in the Gemini SDK.
+// Kept apart from geminiClient so the main bundle never pulls in the Gemini SDK
+// (a type-only import is erased at build time).
+import type { Content, Tool } from '@google/genai';
+
 export interface LlmClient {
   generate(req: {
     system: string;
-    contents: unknown[];
-    tools: unknown[];
+    contents: Content[];
+    tools: Tool[];
     /** Aborts the call when the turn's total time budget runs out. */
     signal?: AbortSignal;
   }): Promise<{
     text?: string | undefined;
-    calls: { name: string; args: unknown }[];
+    calls: { name: string; args: Record<string, unknown> | undefined }[];
     /** The model's own message, echoed back verbatim in the next request (keeps thought signatures). */
-    modelContent?: unknown;
+    modelContent?: Content | undefined;
   }>;
 }
 
-export type LlmErrorCode = 'keyInvalid' | 'quota' | 'geminiDown';
+type LlmErrorCode = 'keyInvalid' | 'quota' | 'geminiDown';
 
 // The message is only the code, so an error can never carry the API key.
 export class LlmError extends Error {

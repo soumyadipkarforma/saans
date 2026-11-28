@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Profile } from '../types';
 
-export type Step =
+type Step =
   | { kind: 'profile'; apply: (p: Profile) => Profile }
   // wait: pause before sending so the viewer can follow along (skipped under reduced motion).
   | { kind: 'say'; text: string; wait?: boolean };

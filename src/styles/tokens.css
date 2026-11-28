@@ -14,7 +14,19 @@
 :root {
   color-scheme: dark;
   --color-bg: #0d1117;
-  --color-surface: #161b22;
+  /* Glass: translucent panels over the page gradient and the 3D smog. Text contrast is measured
+     against the darkest result (#161b22 at 62% over #0d1117), so it holds whatever drifts behind. */
+  --color-surface: rgb(13 17 23 / 0.74);
+  --glass-border: rgb(255 255 255 / 0.14);
+  --glass-blur: blur(14px) saturate(1.2);
+  --glass-shadow: 0 20px 60px -20px rgb(0 0 0 / 0.65);
+  --page-glow:
+    radial-gradient(
+      60rem 40rem at 10% -10%,
+      var(--aqi-glow, rgb(46 160 67 / 0.22)),
+      transparent 60%
+    ),
+    radial-gradient(50rem 36rem at 110% 10%, rgb(56 139 253 / 0.14), transparent 60%);
   --color-text: #e6edf3;
   --color-muted: #8b949e;
   --color-link: #3fb950;
@@ -53,8 +65,17 @@
  */
 :root[data-theme='light'] {
   color-scheme: light;
-  --color-bg: #ffffff;
-  --color-surface: #f6f8fa;
+  --color-bg: #f6f8fa;
+  --color-surface: rgb(247 248 250 / 0.84);
+  --glass-border: rgb(255 255 255 / 0.6);
+  --glass-shadow: 0 20px 60px -20px rgb(20 25 18 / 0.4);
+  --page-glow:
+    radial-gradient(
+      60rem 40rem at 10% -10%,
+      var(--aqi-glow, rgb(26 127 55 / 0.16)),
+      transparent 60%
+    ),
+    radial-gradient(50rem 36rem at 110% 10%, rgb(9 105 218 / 0.1), transparent 60%);
   --color-text: #1f2328;
   --color-muted: #59636e;
   --color-link: #1a7f37;

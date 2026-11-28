@@ -44,7 +44,7 @@ const empty: Profile = { household: [], activities: [] };
 
 interface Step {
   text?: string;
-  calls?: { name: string; args: unknown }[];
+  calls?: { name: string; args: Record<string, unknown> | undefined }[];
 }
 function scripted(steps: Step[]) {
   const seen: { contents: unknown[] }[] = [];
@@ -60,7 +60,7 @@ function scripted(steps: Step[]) {
   return { llm, seen };
 }
 const user = (text: string) => [{ role: 'user' as const, text }];
-const call = (name: string, args: unknown = {}) => ({ calls: [{ name, args }] });
+const call = (name: string, args: Record<string, unknown> = {}) => ({ calls: [{ name, args }] });
 const base = (profile: Profile = empty) => ({ profile, lang: 'en' as const, now });
 const make = (llm: LlmClient) => createGeminiAssistant({ llm, geocode, air: airService });
 
