@@ -34,7 +34,7 @@ const norm = (l: string) => l.replace('_', '-').toLowerCase();
 // about 15 seconds on desktop.
 function pickVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisVoice | undefined {
   const order = lang === 'hi' ? ['hi'] : ['en-in', 'en-gb', 'en'];
-  const ranked = [...voices].sort((a, b) => Number(b.localService) - Number(a.localService));
+  const ranked = voices.toSorted((a, b) => Number(b.localService) - Number(a.localService));
   for (const prefix of order) {
     const v = ranked.find((x) => norm(x.lang).startsWith(prefix));
     if (v) return v;

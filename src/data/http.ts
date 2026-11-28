@@ -29,11 +29,10 @@ export async function fetchJson<T>(
 ): Promise<T> {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const controller = new AbortController();
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, timeoutMs);
+  // The abort reason tells our own timeout apart from a caller's cancel.
+  const timeoutReason = Symbol('timeout');
+  const timer = setTimeout(() => controller.abort(timeoutReason), timeoutMs);
+  const timedOut = () => controller.signal.reason === timeoutReason;
   const onCallerAbort = () => controller.abort();
   opts.signal?.addEventListener('abort', onCallerAbort);
   const timeoutError = () =>
@@ -47,7 +46,7 @@ export async function fetchJson<T>(
         headers: { Accept: 'application/json' },
       });
     } catch (cause) {
-      if (timedOut) throw timeoutError();
+      if (timedOut()) throw timeoutError();
       throw new UpstreamError('network', 'network request failed', undefined, { cause });
     }
     if (!res.ok) {
@@ -58,7 +57,7 @@ export async function fetchJson<T>(
     try {
       body = await res.json();
     } catch (cause) {
-      if (timedOut) throw timeoutError();
+      if (timedOut()) throw timeoutError();
       const kind = cause instanceof SyntaxError ? 'schema' : 'network';
       throw new UpstreamError(kind, 'could not read upstream body', undefined, { cause });
     }

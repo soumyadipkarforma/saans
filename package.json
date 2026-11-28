@@ -14,8 +14,9 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run --coverage",
-    "test:e2e": "playwright test --pass-with-no-tests",
-    "format": "prettier --write ."
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

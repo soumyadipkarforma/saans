@@ -1,31 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { AirReading, DayPlan, Profile } from '../types';
-import { chipsFor, parseQuick, templateReply } from './templates';
+import type { DayPlan, Profile } from '../types';
+import { chipsFor, parseQuick } from './templates';
 
-const air = { aqi: 310, band: 'veryPoor', source: 'CAMS via Open-Meteo' } as AirReading;
 const plan = (sensitive: boolean) =>
   ({ lowEmissionRoutine: [], sustainableSwaps: [], indoorAirTips: [], sensitive }) as DayPlan;
 const empty: Profile = { household: [], activities: [] };
 const loc = { city: 'Delhi', lat: 28.6, lon: 77.2 };
-
-describe('templateReply', () => {
-  it('interpolates city, band and AQI from the data in two sentences', () => {
-    expect(templateReply('en', air, plan(false), 'Delhi')).toBe(
-      'Air in Delhi is Very poor, AQI 310. Source: CAMS via Open-Meteo, a modelled estimate.',
-    );
-  });
-
-  it('adds the cautious note for sensitive households', () => {
-    const r = templateReply('en', air, plan(true), 'Delhi');
-    expect(r).toContain('310');
-    expect(r).toContain('Open-Meteo');
-    expect(r).toContain('cautious');
-  });
-
-  it('has a Hindi version', () => {
-    expect(templateReply('hi', air, plan(false), 'Delhi')).toMatch(/[ऀ-ॿ]/);
-  });
-});
 
 describe('chipsFor', () => {
   it('offers nothing before a location is known', () => {

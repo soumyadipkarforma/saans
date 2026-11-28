@@ -97,7 +97,11 @@ export function App({ assistant: injected }: { assistant?: Assistant }) {
   }
 
   function locate() {
-    if (!navigator.geolocation) return setLocMsg('loc.unsupported');
+    // Typed as always present, but missing in some embedded browsers.
+    if (!('geolocation' in navigator)) {
+      setLocMsg('loc.unsupported');
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         // The schema's India bounding box is the single place that decides "in India".
@@ -108,7 +112,10 @@ export function App({ assistant: injected }: { assistant?: Assistant }) {
           lat: coords.latitude,
           lon: coords.longitude,
         });
-        if (!location.success) return setLocMsg('loc.outside');
+        if (!location.success) {
+          setLocMsg('loc.outside');
+          return;
+        }
         setLocMsg(null);
         run([
           { kind: 'profile', apply: (p) => ({ ...p, location: location.data }) },

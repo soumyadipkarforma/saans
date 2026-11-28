@@ -66,7 +66,7 @@ export function airLine(
   prev: AssistantTurn | null,
   at?: Profile['location'],
 ): string {
-  if (prev?.air && prev.air.aqi === air.aqi && sameSpot(prev.profile.location, at)) return '';
+  if (prev?.air?.aqi === air.aqi && sameSpot(prev.profile.location, at)) return '';
   const min = minutesSince(air.observedAt, now);
   return t(
     'dialogue.air',

@@ -9,7 +9,7 @@ interface Props {
   air: AirReading | null;
   status: AirStatus;
   now: Date;
-  city?: string;
+  city?: string | undefined;
 }
 
 export function AqiCard({ air, status, now, city }: Props) {

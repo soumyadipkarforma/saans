@@ -42,14 +42,18 @@ const airService = { getAir } as unknown as ReturnType<typeof createAirService>;
 const now = new Date('2026-11-22T02:30:00Z');
 const empty: Profile = { household: [], activities: [] };
 
-type Step = { text?: string; calls?: { name: string; args: unknown }[] };
+interface Step {
+  text?: string;
+  calls?: { name: string; args: unknown }[];
+}
 function scripted(steps: Step[]) {
   const seen: { contents: unknown[] }[] = [];
   let i = 0;
   const llm: LlmClient = {
     generate: (req) => {
       seen.push({ contents: [...req.contents] });
-      const s = steps[Math.min(i++, steps.length - 1)] as Step;
+      const s = steps[Math.min(i++, steps.length - 1)];
+      if (!s) throw new Error('scripted() needs at least one step');
       return Promise.resolve({ text: s.text, calls: s.calls ?? [] });
     },
   };
@@ -99,15 +103,14 @@ describe('createGeminiAssistant', () => {
     expect(JSON.stringify(seen[1]?.contents)).toContain('Invalid arguments');
   });
 
-  it('falls back to the template reply after 5 iterations', async () => {
+  it('hands off to the code-built assistant after 5 iterations', async () => {
     const { llm } = scripted([call('get_air_quality')]);
     const turn = await make(llm)({
       messages: user('loop'),
       ...base({ ...empty, location: delhi }),
     });
     expect(turn.degraded).toBe(true);
-    expect(turn.reply).toContain('312');
-    expect(turn.plan).not.toBeNull();
+    expect(turn.guarded).toBe(false);
   });
 
   it('asks the user to choose when a place name matches several cities, without keeping old data', async () => {
@@ -166,13 +169,24 @@ describe('createGeminiAssistant', () => {
 
 describe('number guard in the loop', () => {
   const withAir = base({ ...empty, location: delhi });
-  it('replaces a reply that states a made-up number with the template', async () => {
+  it('a made-up number twice hands off; the bad reply is never shown', async () => {
     const { llm } = scripted([call('get_air_quality'), { text: 'AQI is 999 today.' }]);
     const turn = await make(llm)({ messages: user('aqi'), ...withAir });
     expect(turn.guarded).toBe(true);
-    expect(turn.reply).toContain('312');
+    expect(turn.degraded).toBe(true);
     expect(turn.reply).not.toContain('999');
-    expect(turn.air).toEqual(air);
+  });
+
+  it('a made-up number once gets one rephrase, and the clean rephrase is shown', async () => {
+    const { llm, seen } = scripted([
+      call('get_air_quality'),
+      { text: 'AQI is 999 today.' },
+      { text: 'AQI is 312, very poor.' },
+    ]);
+    const turn = await make(llm)({ messages: user('aqi'), ...withAir });
+    expect(turn.guarded).toBe(false);
+    expect(turn.reply).toBe('AQI is 312, very poor.');
+    expect(JSON.stringify(seen.at(-1)?.contents)).toContain('System check');
   });
 
   it('lets a reply quoting the tool reading through', async () => {

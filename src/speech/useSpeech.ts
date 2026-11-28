@@ -153,7 +153,10 @@ export function useSpeech(onFinal: (text: string) => void, io?: SpeechIo) {
       // Never talk over an open mic (a chip tapped mid-listen): close it first.
       round.current.manual = true;
       input.stop();
-      if (muted || !output.isSupported()) return after();
+      if (muted || !output.isSupported()) {
+        after();
+        return;
+      }
       setSpeaking(true);
       output.speak(text, lang, after);
     },

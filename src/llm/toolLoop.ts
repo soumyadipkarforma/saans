@@ -20,7 +20,7 @@ import { findArea } from './area';
 import { findPlace, label } from './degradedAssistant';
 import { LlmError, type LlmClient } from './llmClient';
 import { systemPrompt } from './systemPrompt';
-import { chipsFor, FOLLOW_UP_CHIPS, templateReply } from './templates';
+import { chipsFor, FOLLOW_UP_CHIPS } from './templates';
 import { SwapArgs, toolDeclarations, UpdateProfileArgs } from './tools';
 
 type AirService = ReturnType<typeof createAirService>;
@@ -107,7 +107,9 @@ export function createGeminiAssistant(deps: {
             return fail('Place lookup failed; ask the user to try again.');
           }
           const current = next.location;
-          const stay = found.some((l) => l.lat === current?.lat && l.lon === current?.lon);
+          const stay =
+            current !== undefined &&
+            found.some((l) => l.lat === current.lat && l.lon === current.lon);
           if (found.length > 1 && !stay) {
             candidates = found;
             return { ok: false, ambiguous: found.map(label) };
@@ -190,32 +192,26 @@ export function createGeminiAssistant(deps: {
       return fail(`Unknown tool ${name}.`);
     }
 
-    // Template text, with the plan if we can build one; used when the loop ends or the guard trips.
-    async function fallback(guarded: boolean): Promise<AssistantTurn> {
-      const over = { degraded: true, guarded };
-      if (!next.location) return turn({ reply: say('reply.askLocation'), ...over });
-      let a: AirReading | null = air;
-      try {
-        a ??= await loadAir(next.location);
-      } catch {
-        return turn({ reply: say('reply.airUnavailable'), notice: 'airUnavailable', ...over });
-      }
-      plan ??= makePlan(a, forecast);
-      return turn({ reply: templateReply(lang, a, plan, next.location.city), ...over });
-    }
+    // Gemini gave up (loop limit) or failed the number guard twice: assistant.ts answers with the
+    // code-built assistant instead, so this only carries the profile and the flags.
+    const handOff = (guarded: boolean) => turn({ degraded: true, guarded });
 
     const contents: unknown[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
     const tools = [{ functionDeclarations: toolDeclarations }];
     let retried = false;
-    for (let i = 0; i < MAX_ITERATIONS; i++) {
+    // A function, not an inline check: the budget can run out while a call is awaited.
+    const stopIfOutOfTime = () => {
       if (signal.aborted) throw new LlmError('geminiDown');
+    };
+    for (let i = 0; i < MAX_ITERATIONS; i++) {
+      stopIfOutOfTime();
       const res = await deps.llm.generate({
         system: systemPrompt(lang, next),
         contents,
         tools,
         signal,
       });
-      if (signal.aborted) throw new LlmError('geminiDown');
+      stopIfOutOfTime();
       if (res.calls.length === 0) {
         if (!res.text) break;
         const shown = { air, forecast, plan };
@@ -226,7 +222,7 @@ export function createGeminiAssistant(deps: {
         );
         if (!guard.guarded) return turn({ reply: res.text });
         // A number no tool produced: ask Gemini once to say it in words, then fall back to the template.
-        if (retried) return fallback(true);
+        if (retried) return handOff(true);
         retried = true;
         contents.push(
           { role: 'model', parts: [{ text: res.text }] },
@@ -263,16 +259,8 @@ export function createGeminiAssistant(deps: {
       contents.push({ role: 'user', parts });
     }
 
-    return fallback(false);
+    return handOff(false);
   };
 
-  return async (input) => {
-    const budget = new AbortController();
-    const timer = setTimeout(() => budget.abort(), budgetMs);
-    try {
-      return await runTurn(input, budget.signal);
-    } finally {
-      clearTimeout(timer);
-    }
-  };
+  return (input) => runTurn(input, AbortSignal.timeout(budgetMs));
 }

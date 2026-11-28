@@ -2,7 +2,6 @@ import { t } from '../i18n/i18n';
 import type {
   Activity,
   ActivityKind,
-  AirReading,
   DayPlan,
   Lang,
   Member,
@@ -10,12 +9,6 @@ import type {
   Profile,
   TravelMode,
 } from '../types';
-
-// Numbers in the reply come only from the AirReading; the words come from i18n.
-export function templateReply(lang: Lang, air: AirReading, plan: DayPlan, city: string): string {
-  const key = plan.sensitive ? 'reply.airSensitive' : 'reply.air';
-  return t(key, { city, band: t(`band.${air.band}`, {}, lang), aqi: air.aqi }, lang);
-}
 
 export const HOUSEHOLD_CHIPS = ['chip.noneSensitive', 'chip.child', 'chip.elder'];
 export const TRAVEL_CHIPS = ['chip.car', 'chip.metro', 'chip.bus', 'chip.twoWheeler'];

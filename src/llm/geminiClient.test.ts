@@ -75,7 +75,7 @@ describe('geminiClient', () => {
     generateContent.mockImplementation(() => Promise.reject(apiError(401, `bad ${KEY}`)));
     const err = await client()
       .generate(req)
-      .catch((e: Error) => e);
+      .catch((e: unknown) => e);
     expect((err as Error).message).not.toContain(KEY);
   });
 });

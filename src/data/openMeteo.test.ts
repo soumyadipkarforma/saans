@@ -20,7 +20,11 @@ const NOW = new Date('2026-11-20T17:34:00Z');
 const WINDOW_START = 24; // 2026-11-20T00:00, first of the 24 hours ending at 23:00
 const CURRENT = 47; // 2026-11-20T23:00
 
-type Hourly = { time: string[]; pm2_5: (number | null)[]; pm10: (number | null)[] };
+interface Hourly {
+  time: string[];
+  pm2_5: (number | null)[];
+  pm10: (number | null)[];
+}
 
 function hourly(response: unknown): Hourly {
   return (response as { hourly: Hourly }).hourly;

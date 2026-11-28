@@ -108,7 +108,7 @@ function workFromHome(
 export function answerFollowUp(
   kind: FollowUpKind,
   c: FollowUpContext,
-): { reply: string; plan?: DayPlan } {
+): { reply: string; plan?: DayPlan | undefined } {
   const say = (key: string, p: Record<string, string | number> = {}) => t(key, p, c.lang);
   if (kind === 'playAt5') return { reply: playAt5(c, say) };
   if (kind === 'workFromHome') return workFromHome(c, say);

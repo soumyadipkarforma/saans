@@ -86,7 +86,9 @@ describe('DayTimeline', () => {
   });
 
   it('uses the activity label when the user gave one', () => {
-    const named: Activity[] = [{ ...activities[0]!, label: 'Drop at Aarav school' }];
+    const [first] = activities;
+    if (!first) throw new Error('fixture needs an activity');
+    const named: Activity[] = [{ ...first, label: 'Drop at Aarav school' }];
     render(<DayTimeline blocks={blocks} activities={named} />);
     expect(screen.getByText('Drop at Aarav school')).toBeInTheDocument();
   });

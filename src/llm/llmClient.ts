@@ -7,7 +7,7 @@ export interface LlmClient {
     /** Aborts the call when the turn's total time budget runs out. */
     signal?: AbortSignal;
   }): Promise<{
-    text?: string;
+    text?: string | undefined;
     calls: { name: string; args: unknown }[];
     /** The model's own message, echoed back verbatim in the next request (keeps thought signatures). */
     modelContent?: unknown;

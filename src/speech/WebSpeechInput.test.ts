@@ -5,9 +5,9 @@ interface Fake {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
-  onresult?: (e: unknown) => void;
-  onerror?: (e: unknown) => void;
-  onend?: () => void;
+  onresult?: ((e: unknown) => void) | undefined;
+  onerror?: ((e: unknown) => void) | undefined;
+  onend?: (() => void) | undefined;
   start: ReturnType<typeof vi.fn>;
   stop: ReturnType<typeof vi.fn>;
 }
@@ -93,7 +93,7 @@ describe('WebSpeechInput', () => {
 
   it('reports other when start throws, and stop is forwarded', () => {
     class Throwing extends FakeRecognition {
-      start = vi.fn((): void => {
+      override start = vi.fn((): void => {
         throw new Error('busy');
       });
     }

@@ -35,7 +35,7 @@ export function geminiClient(
               // The SDK tool type is a deep union; tools.ts builds it, so a cast is safe here.
               tools: tools as never,
               httpOptions: { timeout: GEMINI_TIMEOUT_MS },
-              abortSignal: signal,
+              ...(signal && { abortSignal: signal }),
             },
           });
           const content = res.candidates?.[0]?.content;

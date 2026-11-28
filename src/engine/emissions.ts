@@ -10,9 +10,9 @@ function assertDistance(distanceKm: number): void {
 }
 
 function lookup(table: Record<TravelMode, number>, mode: TravelMode): number {
-  const value = table[mode];
-  if (value === undefined) throw new Error('unknown mode');
-  return value;
+  // Typed callers can't miss, but bad data can (and "toString" must not read the prototype).
+  if (!Object.hasOwn(table, mode)) throw new Error('unknown mode');
+  return table[mode];
 }
 
 export function tripCo2Kg(distanceKm: number, mode: TravelMode, occupants = 1): number {

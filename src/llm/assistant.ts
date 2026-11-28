@@ -44,8 +44,8 @@ export function createAssistant(deps: {
     sent.push(at);
     try {
       const turn = await createGeminiAssistant({ llm: makeLlm(key), geocode, air })(input);
-      // Gemini's words failed the number guard twice: the code-built answer is better than a bare template.
-      if (turn.guarded) return { ...(await degraded(input)), guarded: true };
+      // Gemini handed off (loop limit, or the number guard tripped twice): answer from code.
+      if (turn.degraded) return { ...(await degraded(input)), guarded: turn.guarded };
       return turn;
     } catch (e) {
       const notice = e instanceof LlmError ? e.code : 'geminiDown';

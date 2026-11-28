@@ -54,7 +54,10 @@ export function answerPlanIntent(
 
   const kind = KIND_WORDS.find(([re]) => re.test(text))?.[1];
   const kindOf = (it: PlanItem) => profile.activities[it.activityIndex ?? -1]?.kind;
-  const outdoors = items.filter((it) => OUTDOOR.has(kindOf(it) as ActivityKind));
+  const outdoors = items.filter((it) => {
+    const k = kindOf(it);
+    return k !== undefined && OUTDOOR.has(k);
+  });
   const item = outdoors.find((it) => kindOf(it) === kind) ?? outdoors[0];
   if (!item) return say('ans.noFlexible');
   const params = {

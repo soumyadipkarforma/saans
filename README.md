@@ -11,7 +11,7 @@ Entry for Hack2skill PromptWars Virtual, Challenge 6 ("Urban Air Quality Assista
 | Brief requirement              | Saans feature                                                                                                    |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | Families and communities       | Household profile gathered by conversation: children, elders, anyone with asthma or breathing trouble, commuters |
-| Tailored to location           | Live AQI for the user's city and the exact area inside it (Dwarka, Delhi), by voice, typing, or geolocation    |
+| Tailored to location           | Live AQI for the user's city and the exact area inside it (Dwarka, Delhi), by voice, typing, or geolocation      |
 | Low-emission daily routines    | Today's plan in morning / afternoon / evening blocks: when to go out, when to stay in, how to travel             |
 | Indoor air quality hacks       | At home card: when to open or close windows, purifier timing, cooking and incense tips, tied to forecast hours   |
 | Sustainable alternatives       | Swaps: metro or bus instead of cab, carpooling, combining trips, walking short hops in cleaner hours             |
@@ -79,20 +79,23 @@ Requires Node 22 or later (see `.nvmrc`).
 
 ## Scripts
 
-| Script              | Purpose                             |
-| ------------------- | ----------------------------------- |
-| `npm run dev`       | Start the dev server                |
-| `npm run build`     | Type-check and build the static app |
-| `npm run preview`   | Serve the built app on port 4173    |
-| `npm run lint`      | ESLint, zero warnings allowed       |
-| `npm run typecheck` | TypeScript, no emit                 |
-| `npm test`          | Unit tests with coverage            |
-| `npm run test:e2e`  | Playwright end-to-end tests         |
-| `npm run format`    | Prettier                            |
+| Script                 | Purpose                             |
+| ---------------------- | ----------------------------------- |
+| `npm run dev`          | Start the dev server                |
+| `npm run build`        | Type-check and build the static app |
+| `npm run preview`      | Serve the built app on port 4173    |
+| `npm run lint`         | ESLint, zero warnings allowed       |
+| `npm run typecheck`    | TypeScript, no emit                 |
+| `npm test`             | Unit tests with coverage            |
+| `npm run test:e2e`     | Playwright end-to-end tests         |
+| `npm run format`       | Prettier                            |
+| `npm run format:check` | Prettier check (CI)                 |
 
 ## Testing
 
-- 156 unit tests (Vitest). Coverage: 100% statements and lines, 99% branches overall; `src/engine` is held at 100% by a coverage gate.
+- 486 unit tests (Vitest), about 95% statement and 89% branch coverage; `src/engine` is held at 100% by a coverage gate.
+- One Playwright end-to-end test drives the built app (Open-Meteo answered locally) and runs axe on the result.
+- Static analysis: ESLint with typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, jsx-a11y and react-hooks, zero warnings allowed; TypeScript `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns` and `noImplicitOverride`; Prettier checked in CI.
 - Tests never call the network: Open-Meteo responses come from fixtures in `src/data/fixtures/`.
 - Time-zone safety: tests run with `TZ=UTC` and forecast hours are kept in India time (IST), so the advice is right wherever the code runs.
 
@@ -112,14 +115,14 @@ Requires Node 22 or later (see `.nvmrc`).
 
 Every answer below is built in code from the live reading, the forecast and the engine, so the numbers are always real:
 
-| You ask | Saans answers with |
-| --- | --- |
+| You ask                           | Saans answers with                                                                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Is it safe to go out / for a run? | Yes, or the cleanest hour left today, judged against a stricter limit if anyone at home is sensitive; runners are told how much more smog hard exercise pulls in |
-| Do I need a mask? | By band: no, N95 for sensitive people, or N95 for everyone, with how much a good N95 cuts |
-| What about tomorrow? | Tomorrow's cleanest and worst hours from the forecast |
-| When should I open the windows? | The forecast's cleanest window to air out and the hours to keep shut |
-| Air purifier? Why is the air bad? | Practical, band-aware advice and a plain explanation of winter smog |
-| Coughing, breathless, chest pain | No medical advice: get help right away if severe, follow your doctor otherwise |
+| Do I need a mask?                 | By band: no, N95 for sensitive people, or N95 for everyone, with how much a good N95 cuts                                                                        |
+| What about tomorrow?              | Tomorrow's cleanest and worst hours from the forecast                                                                                                            |
+| When should I open the windows?   | The forecast's cleanest window to air out and the hours to keep shut                                                                                             |
+| Air purifier? Why is the air bad? | Practical, band-aware advice and a plain explanation of winter smog                                                                                              |
+| Coughing, breathless, chest pain  | No medical advice: get help right away if severe, follow your doctor otherwise                                                                                   |
 
 With a Gemini key, Gemini answers in its own words. If it states a number no tool produced, it is asked once to rephrase; if it does it again, the code-built answer above replaces it.
 
@@ -166,11 +169,11 @@ The orb shows whose turn it is: listening, thinking or speaking. Tap it to inter
 
 ## What GenAI did vs what I did
 
-| | Who |
-| --- | --- |
-| Problem choice, the "numbers from code, words from AI" rule, household-first design | Me |
-| Design spec and the 25-task build plan | Drafted with Claude Code from my brief, reviewed and changed by me (e.g. no backend, bring-your-own key, Open-Meteo only) |
-| Code and tests | Written by Claude Code agents task by task; every task reviewed before it counted as done |
-| Engine factors (breathing rates, place factors, CO₂ per km) | Taken from the cited sources in [docs/engine.md](docs/engine.md); marked as assumptions where they are |
-| In the running app | Gemini (optional, your key) writes the words of replies. It never produces a number: the engine and Open-Meteo do, and a number guard checks every reply |
-| Testing in the browser, live Gemini checks, deployment | Me, with Claude Code |
+|                                                                                     | Who                                                                                                                                                      |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Problem choice, the "numbers from code, words from AI" rule, household-first design | Me                                                                                                                                                       |
+| Design spec and the 25-task build plan                                              | Drafted with Claude Code from my brief, reviewed and changed by me (e.g. no backend, bring-your-own key, Open-Meteo only)                                |
+| Code and tests                                                                      | Written by Claude Code agents task by task; every task reviewed before it counted as done                                                                |
+| Engine factors (breathing rates, place factors, CO₂ per km)                         | Taken from the cited sources in [docs/engine.md](docs/engine.md); marked as assumptions where they are                                                   |
+| In the running app                                                                  | Gemini (optional, your key) writes the words of replies. It never produces a number: the engine and Open-Meteo do, and a number guard checks every reply |
+| Testing in the browser, live Gemini checks, deployment                              | Me, with Claude Code                                                                                                                                     |

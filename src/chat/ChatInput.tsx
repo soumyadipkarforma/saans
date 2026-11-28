@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { useT } from '../i18n/i18n';
 import styles from './chat.module.css';
 
@@ -27,7 +27,7 @@ export function ChatInput({ onSend, busy = false, fill = null }: Props) {
     if (fill) input.current?.focus();
   }, [fill]);
 
-  function submit(e: FormEvent) {
+  function submit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!canSend) return;
     onSend(value.trim());

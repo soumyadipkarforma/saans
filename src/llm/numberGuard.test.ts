@@ -87,9 +87,9 @@ describe('allowedNumbers', () => {
   });
   it('includes plan hours in 24-hour and 12-hour form', () => {
     const hour = plan.lowEmissionRoutine.flatMap((b) => b.items)[0]?.startHour;
-    expect(hour).toBeDefined();
-    expect(allowed.has(hour as number)).toBe(true);
-    expect(allowed.has((hour as number) % 12 || 12)).toBe(true);
+    if (hour === undefined) throw new Error('plan has no routine item');
+    expect(allowed.has(hour)).toBe(true);
+    expect(allowed.has(hour % 12 || 12)).toBe(true);
   });
   it('includes swap impact numbers and forecast values', () => {
     const swapped = {
