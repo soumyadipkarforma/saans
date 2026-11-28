@@ -21,7 +21,25 @@ export interface SpeechIo {
   output: SpeechOutput;
 }
 
-export function useSpeech(onFinal: (text: string) => void, io?: SpeechIo) {
+// What the voice controls and the app read and call.
+export interface Speech {
+  micSupported: boolean;
+  voiceSupported: boolean;
+  listening: boolean;
+  speaking: boolean;
+  caption: string;
+  error: SpeechErrorCode | null;
+  muted: boolean;
+  live: boolean;
+  toggleMuted: () => void;
+  speak: (text: string) => void;
+  cancel: () => void;
+  startLive: (opening?: () => void) => void;
+  stopLive: () => void;
+  tapOrb: () => void;
+}
+
+export function useSpeech(onFinal: (text: string) => void, io?: SpeechIo): Speech {
   const { lang } = useLang();
   const { input, output } = useMemo(
     () => io ?? { input: new WebSpeechInput(), output: new WebSpeechOutput() },
@@ -99,15 +117,6 @@ export function useSpeech(onFinal: (text: string) => void, io?: SpeechIo) {
     return () => offs.forEach((off) => off());
   }, [input]);
 
-  const toggle = useCallback(() => {
-    if (listening) {
-      round.current.manual = true;
-      input.stop();
-      return;
-    }
-    listen();
-  }, [input, listen, listening]);
-
   // Starts live mode. `opening` runs when the chat is empty so Saans can greet first; otherwise it listens.
   const startLive = useCallback(
     (opening?: () => void) => {
@@ -178,7 +187,6 @@ export function useSpeech(onFinal: (text: string) => void, io?: SpeechIo) {
     error,
     muted,
     live,
-    toggle,
     toggleMuted,
     speak,
     cancel,
@@ -187,5 +195,3 @@ export function useSpeech(onFinal: (text: string) => void, io?: SpeechIo) {
     tapOrb,
   };
 }
-
-export type Speech = ReturnType<typeof useSpeech>;

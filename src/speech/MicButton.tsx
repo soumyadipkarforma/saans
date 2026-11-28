@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import styles from './MicButton.module.css';
 import type { Speech } from './useSpeech';
@@ -11,20 +12,15 @@ export function MicButton({
   speech: Speech;
   thinking?: boolean;
   onStart?: () => void;
-}) {
+}): JSX.Element {
   const tr = useT();
   const { micSupported, voiceSupported, listening, speaking, caption, error, muted, live } = speech;
+  // Whose turn it is: one label for the status line and one style for the orb.
   let state = 'live.paused';
-  if (listening) state = 'live.listening';
-  else if (thinking) state = 'live.thinking';
-  else if (speaking) state = 'live.speaking';
-  const mood = listening
-    ? styles.listening
-    : thinking
-      ? styles.thinking
-      : speaking
-        ? styles.speaking
-        : '';
+  let mood = '';
+  if (listening) [state, mood] = ['live.listening', styles.listening ?? ''];
+  else if (thinking) [state, mood] = ['live.thinking', styles.thinking ?? ''];
+  else if (speaking) [state, mood] = ['live.speaking', styles.speaking ?? ''];
 
   return (
     <div className={styles.wrap}>

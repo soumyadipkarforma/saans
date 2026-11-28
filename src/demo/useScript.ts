@@ -19,7 +19,7 @@ export function useScript(opts: {
   setProfile: (p: Profile) => void;
   say: (text: string) => void;
   idle: boolean;
-}) {
+}): { run: (steps: Step[]) => void; running: boolean } {
   const { profile, setProfile, say, idle } = opts;
   const [queue, setQueue] = useState<Step[]>([]);
   const step = queue[0];

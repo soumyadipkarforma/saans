@@ -34,7 +34,10 @@ describe('bestWindow / worstWindow', () => {
     expect(bestWindow(late, opts)).toEqual({ startHour: 16, meanPm25: 50.5 });
   });
   it('skips windows touching a null hour', () => {
-    const hours = hoursOf((h) => (h === 14 ? null : h === 15 || h === 16 ? 10 : 100));
+    const hours = hoursOf((h) => {
+      if (h === 14) return null;
+      return h === 15 || h === 16 ? 10 : 100;
+    });
     expect(bestWindow(hours, opts)).toEqual({ startHour: 15, meanPm25: 10 });
   });
   it('returns null when everything is null, missing or the range is too short', () => {
@@ -74,7 +77,10 @@ describe('indoorAirTips', () => {
   const air = (band: 'good' | 'moderate' | 'severe') =>
     ({ band }) as unknown as Parameters<typeof indoorAirTips>[0]['air'];
   const forecast = {
-    hours: hoursOf((h) => (h === 14 || h === 15 ? 20 : h === 7 || h === 8 || h === 9 ? 300 : 100)),
+    hours: hoursOf((h) => {
+      if (h === 14 || h === 15) return 20;
+      return h === 7 || h === 8 || h === 9 ? 300 : 100;
+    }),
     source: 'CAMS via Open-Meteo' as const,
     fetchedAt: 'x',
   };

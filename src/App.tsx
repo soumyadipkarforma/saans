@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import pkg from '../package.json';
 import styles from './App.module.css';
 import { ChatInput } from './chat/ChatInput';
@@ -20,7 +20,7 @@ import { createAssistant } from './llm/assistant';
 import { AqiCard, type AirStatus } from './plan/AqiCard';
 import { MicButton } from './speech/MicButton';
 import { useSpeech } from './speech/useSpeech';
-import { LocationSchema, type ChatMessage } from './types';
+import { LocationSchema, type AssistantTurn, type ChatMessage } from './types';
 
 // The plan screen is only needed once the plan column is shown, so it loads on demand.
 const PlanView = lazy(() => import('./plan/PlanView'));
@@ -28,7 +28,23 @@ const PlanView = lazy(() => import('./plan/PlanView'));
 const REPO_URL = 'https://github.com/soumyadipkarforma/saans';
 const airService = createAirService();
 
-export function App({ assistant: injected }: { assistant?: Assistant }) {
+// Which turn the air card and plan show, and the card's state.
+// A turn with no air and no failure (picking a place, not found) keeps showing the last good reading.
+function airView(
+  turn: AssistantTurn | null,
+  lastGood: AssistantTurn | null,
+  thinking: boolean,
+): { shown: AssistantTurn | null; airStatus: AirStatus; place: string | undefined } {
+  const shown = turn && !turn.air && turn.notice !== 'airUnavailable' ? lastGood : turn;
+  let airStatus: AirStatus = 'idle';
+  if (thinking) airStatus = 'loading';
+  else if (shown?.air) airStatus = 'ready';
+  else if (shown?.notice === 'airUnavailable') airStatus = 'unavailable';
+  const at = shown?.profile.location;
+  return { shown, airStatus, place: at && placeName(at) };
+}
+
+export function App({ assistant: injected }: { assistant?: Assistant }): JSX.Element {
   const tr = useT();
   const [keyOpen, setKeyOpen] = useState(false);
   const [hasKey, setHasKey] = useState(() => keyStore.get() !== null);
@@ -73,12 +89,8 @@ export function App({ assistant: injected }: { assistant?: Assistant }) {
     void send(text);
   }
 
-  // A turn with no air and no failure (picking a place, not found) keeps showing the last good reading.
-  const shown = turn && !turn.air && turn.notice !== 'airUnavailable' ? lastGood : turn;
-  let airStatus: AirStatus = 'idle';
-  if (thinking) airStatus = 'loading';
-  else if (shown?.air) airStatus = 'ready';
-  else if (shown?.notice === 'airUnavailable') airStatus = 'unavailable';
+  const { shown, airStatus, place } = airView(turn, lastGood, thinking);
+  const notice = turn?.notice === 'airUnavailable' ? undefined : turn?.notice;
 
   const [fill, setFill] = useState<{ text: string } | null>(null);
   const [locMsg, setLocMsg] = useState<string | null>(null);
@@ -151,9 +163,9 @@ export function App({ assistant: injected }: { assistant?: Assistant }) {
         <section aria-labelledby="chat-heading" className={styles.card}>
           <h2 id="chat-heading">{tr('chat.title')}</h2>
           <MessageList messages={messages} thinking={thinking} />
-          {turn?.notice && turn.notice !== 'airUnavailable' && (
+          {notice && (
             <p role="status" className={styles.muted}>
-              {tr(`notice.${turn.notice}`)}
+              {tr(`notice.${notice}`)}
             </p>
           )}
           <Chips items={turn?.chips ?? []} onPick={pick} />
@@ -175,12 +187,7 @@ export function App({ assistant: injected }: { assistant?: Assistant }) {
           {locMsg && <p role="status">{tr(locMsg)}</p>}
         </section>
         <div className={styles.plan}>
-          <AqiCard
-            air={shown?.air ?? null}
-            status={airStatus}
-            now={turnAt}
-            city={shown?.profile.location && placeName(shown.profile.location)}
-          />
+          <AqiCard air={shown?.air ?? null} status={airStatus} now={turnAt} city={place} />
           {shown?.plan && (
             <Suspense fallback={<p>{tr('plan.loading')}</p>}>
               <PlanView plan={shown.plan} activities={shown.profile.activities} />

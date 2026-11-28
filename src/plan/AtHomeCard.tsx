@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import type { Tip } from '../types';
 import { tipText } from './copy';
@@ -7,7 +8,7 @@ interface Props {
   tips: Tip[];
 }
 
-export function AtHomeCard({ tips }: Props) {
+export function AtHomeCard({ tips }: Props): JSX.Element {
   const tr = useT();
   return (
     <section aria-labelledby="at-home-heading" className={styles.card}>

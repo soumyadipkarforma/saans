@@ -20,10 +20,12 @@ const air: AirReading = {
   isModelled: true,
   isStale: false,
 };
+// 20:00 is always clean; 17:00 is set per test (null means a missing forecast hour).
+const cleanAt20 = (h: number, others: number) => (h === 20 ? 30 : others);
 const hours = (at5: number | null, others = 100): Forecast['hours'] =>
   Array.from({ length: 24 }, (_, h) => ({
     time: `2026-11-22T${String(h).padStart(2, '0')}:00`,
-    pm25: h === 17 ? at5 : h === 20 ? 30 : others,
+    pm25: h === 17 ? at5 : cleanAt20(h, others),
   }));
 const forecast = (at5: number | null): Forecast => ({
   hours: hours(at5),

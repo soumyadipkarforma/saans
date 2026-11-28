@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent, type JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import styles from './chat.module.css';
 
@@ -11,7 +11,7 @@ interface Props {
   fill?: { text: string } | null;
 }
 
-export function ChatInput({ onSend, busy = false, fill = null }: Props) {
+export function ChatInput({ onSend, busy = false, fill = null }: Props): JSX.Element {
   const tr = useT();
   const [value, setValue] = useState('');
   const input = useRef<HTMLInputElement>(null);

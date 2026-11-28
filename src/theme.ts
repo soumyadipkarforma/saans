@@ -18,11 +18,11 @@ export function initialTheme(): Theme {
     : 'dark';
 }
 
-export function applyTheme(theme: Theme) {
+export function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
 }
 
-export function useTheme() {
+export function useTheme(): { theme: Theme; setTheme: (next: Theme) => void } {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   useEffect(() => applyTheme(theme), [theme]);
   const choose = (next: Theme) => {

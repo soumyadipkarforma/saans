@@ -8,11 +8,15 @@ const CACHE_TTL_MS = 600_000;
 
 export type AirFetcher = (loc: Location, now: Date) => Promise<AirAndForecast>;
 
+export interface AirService {
+  getAir(loc: Location, now: Date): Promise<AirAndForecast>;
+}
+
 // Cached per coordinate (2 dp). Failures are not cached, so the next call retries upstream.
 export function createAirService(
   fetcher: AirFetcher = fetchAirAndForecast,
   cache: TtlCache<AirAndForecast> = new TtlCache<AirAndForecast>(CACHE_TTL_MS),
-) {
+): AirService {
   return {
     async getAir(loc: Location, now: Date): Promise<AirAndForecast> {
       const key = coordKey(loc.lat, loc.lon);

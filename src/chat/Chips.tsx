@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import styles from './chat.module.css';
 
@@ -6,7 +7,7 @@ interface Props {
   onPick: (label: string) => void;
 }
 
-export function Chips({ items, onPick }: Props) {
+export function Chips({ items, onPick }: Props): JSX.Element | null {
   const tr = useT();
   if (items.length === 0) return null;
   return (

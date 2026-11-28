@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import type { ChatMessage } from '../types';
 import styles from './chat.module.css';
@@ -8,7 +9,7 @@ interface Props {
 }
 
 // Assistant text is rendered as plain text only.
-export function MessageList({ messages, thinking }: Props) {
+export function MessageList({ messages, thinking }: Props): JSX.Element {
   const tr = useT();
   return (
     <div

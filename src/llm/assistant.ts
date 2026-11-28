@@ -1,6 +1,6 @@
 import type { Assistant } from '../chat/useConversation';
 import { MAX_GEMINI_TURNS_PER_MINUTE } from '../config';
-import type { createAirService } from '../data/airService';
+import type { AirService } from '../data/airService';
 import type { searchIndia } from '../data/geocode';
 import type { KeyStore } from '../key/keyStore';
 import { createDegradedAssistant } from './degradedAssistant';
@@ -22,7 +22,7 @@ export function lazyGeminiClient(apiKey: string): LlmClient {
 
 export function createAssistant(deps: {
   geocode: typeof searchIndia;
-  air: ReturnType<typeof createAirService>;
+  air: AirService;
   keys: KeyStore;
   onKeyInvalid?: () => void;
   makeLlm?: (apiKey: string) => LlmClient;

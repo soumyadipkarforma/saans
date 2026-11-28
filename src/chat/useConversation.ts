@@ -40,7 +40,20 @@ function saveProfile(profile: Profile | null) {
   }
 }
 
-export function useConversation(assistant: Assistant) {
+export interface Conversation {
+  messages: ChatMessage[];
+  profile: Profile;
+  turn: AssistantTurn | null;
+  lastGood: AssistantTurn | null;
+  turnAt: Date;
+  status: 'idle' | 'thinking';
+  send: (text: string) => Promise<void>;
+  setProfile: (next: Profile) => void;
+  reset: () => void;
+  greet: (text: string) => void;
+}
+
+export function useConversation(assistant: Assistant): Conversation {
   const { lang } = useLang();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [profile, setProfileState] = useState<Profile>(loadProfile);

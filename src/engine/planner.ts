@@ -51,19 +51,21 @@ const isSensitive = (m: Member): boolean =>
   m.group === 'child' || m.group === 'elderly' || m.respiratory || m.pregnant;
 const exceeds = (band: AqiBand, limit: AqiBand): boolean =>
   BAND_ORDER.indexOf(band) > BAND_ORDER.indexOf(limit);
-const periodOf = (hour: number): Period =>
-  hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+function periodOf(hour: number): Period {
+  if (hour < 12) return 'morning';
+  return hour < 17 ? 'afternoon' : 'evening';
+}
 
+// `reading` is the band and PM2.5 the advice is based on: now, or the chosen forecast hour.
 function item(
   activityIndex: number | null,
   startHour: number,
   adviceKey: string,
-  band: AqiBand,
-  pm25: number | null,
+  reading: { band: AqiBand; pm25: number | null },
   hour: number | string,
 ): PlanItem {
-  const params: PlanItem['params'] = { band, hour };
-  if (pm25 !== null) params.pm25 = Math.round(pm25);
+  const params: PlanItem['params'] = { band: reading.band, hour };
+  if (reading.pm25 !== null) params.pm25 = Math.round(reading.pm25);
   return { activityIndex, startHour, adviceKey, reasonKey: `reason.${adviceKey}`, params };
 }
 
@@ -98,13 +100,13 @@ function routine(
       const pm25 = best?.meanPm25 ?? air.pm25;
       const band = best ? bandFor(subIndex('pm25', best.meanPm25)) : air.band;
       const advice = exceeds(band, MAX_OUTDOOR_BAND[limit]) ? 'moveIndoors' : 'goAt';
-      items.push(item(i, hour, advice, band, pm25, hour));
+      items.push(item(i, hour, advice, { band, pm25 }, hour));
     } else {
       const hour = a.startHour ?? DEFAULT_HOUR[a.kind];
       // a fixed activity keeps its real hour; if that hour has passed the advice is for tomorrow
       const base = bandAtLeast(air.band, MASK_FROM_BAND) ? 'mask' : 'goAhead';
       const advice = hour < nowHour ? `${base}Tomorrow` : base;
-      items.push(item(i, hour, advice, air.band, air.pm25, hour));
+      items.push(item(i, hour, advice, air, hour));
     }
   });
 
@@ -112,14 +114,7 @@ function routine(
   const waiting = profile.household.some((m, i) => isSensitive(m) && !out.has(i));
   if (waiting && exceeds(air.band, MAX_OUTDOOR_BAND.sensitive)) {
     items.push(
-      item(
-        null,
-        best?.startHour ?? nowHour,
-        'stayIndoorsUntil',
-        air.band,
-        air.pm25,
-        best?.startHour ?? 'later',
-      ),
+      item(null, best?.startHour ?? nowHour, 'stayIndoorsUntil', air, best?.startHour ?? 'later'),
     );
   }
 

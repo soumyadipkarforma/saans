@@ -1,5 +1,5 @@
 import type { Assistant } from '../chat/useConversation';
-import type { createAirService } from '../data/airService';
+import type { AirService } from '../data/airService';
 import type { searchIndia } from '../data/geocode';
 import { computeSwapImpact } from '../engine/impact';
 import { buildDayPlan } from '../engine/planner';
@@ -17,13 +17,12 @@ import {
   type Profile,
 } from '../types';
 import { findArea } from './area';
-import { findPlace, label } from './degradedAssistant';
+import { findPlace, label } from './placeLookup';
 import { LlmError, type LlmClient } from './llmClient';
 import { systemPrompt } from './systemPrompt';
 import { chipsFor, FOLLOW_UP_CHIPS } from './templates';
 import { SwapArgs, toolDeclarations, UpdateProfileArgs } from './tools';
 
-type AirService = ReturnType<typeof createAirService>;
 const MAX_ITERATIONS = 5;
 const FORECAST_HOURS = 12;
 const adult = { group: 'adult' as const, respiratory: false, pregnant: false };
@@ -84,112 +83,144 @@ export function createGeminiAssistant(deps: {
       return buildDayPlan({ profile: planProfile, air: a, forecast: f, now: istNow(now) });
     }
 
-    // Returns the tool result for the model; throws only for a place that needs the user to choose.
-    async function run(name: string, args: unknown): Promise<Record<string, unknown>> {
-      const fail = (error: string) => ({ error });
-      if (name === 'update_profile') {
-        const parsed = UpdateProfileArgs.safeParse(args);
-        if (!parsed.success) return fail('Invalid arguments for update_profile.');
-        const { place, area, household, activities } = parsed.data;
-        const checked = ProfileSchema.safeParse({
-          ...next,
-          ...(household && { household }),
-          ...(activities && { activities }),
-        });
-        if (!checked.success) return fail('Profile is not valid.');
-        let draft: Profile = checked.data;
-        let result: Record<string, unknown> = { ok: true };
-        if (place) {
-          let found: Location[] = [];
-          try {
-            found = await findPlace(deps.geocode, place, next.location !== undefined);
-          } catch {
-            return fail('Place lookup failed; ask the user to try again.');
-          }
-          const current = next.location;
-          const stay =
-            current !== undefined &&
-            found.some((l) => l.lat === current.lat && l.lon === current.lon);
-          if (found.length > 1 && !stay) {
-            candidates = found;
-            return { ok: false, ambiguous: found.map(label) };
-          }
-          if (found.length === 0) result = { ok: false, error: 'Place not found in India.' };
-          else if (found.length === 1 && !stay) {
-            // A new city never keeps the old city's data.
-            draft = { ...draft, location: found[0] };
-            air = null;
-            forecast = null;
-            plan = null;
-          }
-        }
-        const city = draft.location;
-        if (area && city) {
-          const hit = await findArea(deps.geocode, area, city).catch(() => null);
-          // Not found: keep the whole city, and say so rather than guess another place.
-          draft = { ...draft, location: hit ?? { ...city, area: '' } };
-          result = { ...result, area: hit ? hit.area : 'not found; using the whole city' };
-          air = null;
-          forecast = null;
-          plan = null;
-        }
-        next = draft;
-        return result;
-      }
+    type ToolResult = Record<string, unknown>;
+    const fail = (error: string): ToolResult => ({ error });
+    // A new place never keeps the old place's data.
+    const forgetAir = () => {
+      air = null;
+      forecast = null;
+      plan = null;
+    };
 
-      if (name === 'compute_swap_impact') {
-        const parsed = SwapArgs.safeParse(args);
-        if (!parsed.success) return fail('Invalid arguments for compute_swap_impact.');
-        if (!next.location) return fail('Location unknown; ask the user for their city.');
-        const a = await loadAir(next.location);
-        if (a.pm25 === null) return fail('PM2.5 is unavailable.');
-        const { personGroup, ...rest } = parsed.data;
-        const impact = computeSwapImpact({ ...rest, pm25: a.pm25, group: personGroup });
-        swapNumbers.push(...Object.values(impact));
-        return { ...impact };
+    // The city the model named: switch to it, ask the user to choose, or report it missing.
+    async function applyPlace(draft: Profile, place: string): Promise<[Profile, ToolResult]> {
+      const current = next.location;
+      const found = await findPlace(deps.geocode, place, current !== undefined);
+      const stay =
+        current !== undefined && found.some((l) => l.lat === current.lat && l.lon === current.lon);
+      if (found.length > 1 && !stay) {
+        candidates = found;
+        return [draft, { ok: false, ambiguous: found.map(label) }];
       }
+      if (found.length === 0) return [draft, { ok: false, error: 'Place not found in India.' }];
+      if (stay || !found[0]) return [draft, { ok: true }];
+      forgetAir();
+      return [{ ...draft, location: found[0] }, { ok: true }];
+    }
 
+    // The area inside the city; not found keeps the whole city and says so rather than guess.
+    async function applyArea(
+      draft: Profile,
+      area: string,
+      city: Location,
+    ): Promise<[Profile, string]> {
+      const hit = await findArea(deps.geocode, area, city).catch(() => null);
+      forgetAir();
+      return [
+        { ...draft, location: hit ?? { ...city, area: '' } },
+        hit?.area ?? 'not found; using the whole city',
+      ];
+    }
+
+    async function updateProfile(args: unknown): Promise<ToolResult> {
+      const parsed = UpdateProfileArgs.safeParse(args);
+      if (!parsed.success) return fail('Invalid arguments for update_profile.');
+      const { place, area, household, activities } = parsed.data;
+      const checked = ProfileSchema.safeParse({
+        ...next,
+        ...(household && { household }),
+        ...(activities && { activities }),
+      });
+      if (!checked.success) return fail('Profile is not valid.');
+      let draft: Profile = checked.data;
+      let result: ToolResult = { ok: true };
+      if (place) {
+        try {
+          [draft, result] = await applyPlace(draft, place);
+        } catch {
+          return fail('Place lookup failed; ask the user to try again.');
+        }
+        if (candidates.length > 0) return result;
+      }
+      if (area && draft.location) {
+        const [withArea, found] = await applyArea(draft, area, draft.location);
+        draft = withArea;
+        result = { ...result, area: found };
+      }
+      next = draft;
+      return result;
+    }
+
+    async function swapImpact(args: unknown): Promise<ToolResult> {
+      const parsed = SwapArgs.safeParse(args);
+      if (!parsed.success) return fail('Invalid arguments for compute_swap_impact.');
       if (!next.location) return fail('Location unknown; ask the user for their city.');
       const a = await loadAir(next.location);
-      if (name === 'get_air_quality') {
-        const { aqi, band, pm25, pm10, dominantPollutant, source, observedAt, isStale } = a;
-        return {
-          aqi,
-          band,
-          pm25,
-          pm10,
-          dominantPollutant,
-          source,
-          observedAt,
-          isStale,
-          modelled: true,
-        };
-      }
-      if (name === 'get_forecast') {
-        const upcoming = (forecast?.hours ?? [])
+      if (a.pm25 === null) return fail('PM2.5 is unavailable.');
+      const { personGroup, ...rest } = parsed.data;
+      const impact = computeSwapImpact({ ...rest, pm25: a.pm25, group: personGroup });
+      swapNumbers.push(...Object.values(impact));
+      return { ...impact };
+    }
+
+    // Tools that read the reading for the profile location.
+    const readers: Record<string, (a: AirReading) => ToolResult> = {
+      get_air_quality: ({
+        aqi,
+        band,
+        pm25,
+        pm10,
+        dominantPollutant,
+        source,
+        observedAt,
+        isStale,
+      }) => ({
+        aqi,
+        band,
+        pm25,
+        pm10,
+        dominantPollutant,
+        source,
+        observedAt,
+        isStale,
+        modelled: true,
+      }),
+      get_forecast: () => ({
+        source: forecast?.source,
+        hours: (forecast?.hours ?? [])
           .filter((h) => h.time >= istNow(now).slice(0, 13))
-          .slice(0, FORECAST_HOURS);
-        return { source: forecast?.source, hours: upcoming };
-      }
-      if (name === 'build_day_plan') {
-        plan = makePlan(a, forecast);
+          .slice(0, FORECAST_HOURS),
+      }),
+      build_day_plan: (a) => {
+        const built = makePlan(a, forecast);
+        plan = built;
         return {
-          routine: plan.lowEmissionRoutine.flatMap((b) =>
+          routine: built.lowEmissionRoutine.flatMap((b) =>
             b.items.map((i) => ({
               startHour: i.startHour,
               advice: t(i.adviceKey, i.params, lang),
               reason: t(i.reasonKey, i.params, lang),
             })),
           ),
-          swaps: plan.sustainableSwaps.map((s) => ({
-            from: s.fromMode,
-            to: s.toMode,
-            ...s.impact,
+          swaps: built.sustainableSwaps.map((sw) => ({
+            from: sw.fromMode,
+            to: sw.toMode,
+            ...sw.impact,
           })),
-          sensitive: plan.sensitive,
+          sensitive: built.sensitive,
         };
-      }
-      return fail(`Unknown tool ${name}.`);
+      },
+    };
+
+    // The tool result for the model; a place that needs the user to choose sets `candidates`.
+    async function run(name: string, args: unknown): Promise<ToolResult> {
+      if (name === 'update_profile') return updateProfile(args);
+      if (name === 'compute_swap_impact') return swapImpact(args);
+      // hasOwn: a tool named "toString" must not reach Object.prototype.
+      const read = Object.hasOwn(readers, name) ? readers[name] : undefined;
+      if (!read) return fail(`Unknown tool ${name}.`);
+      if (!next.location) return fail('Location unknown; ask the user for their city.');
+      return read(await loadAir(next.location));
     }
 
     // Gemini gave up (loop limit) or failed the number guard twice: assistant.ts answers with the

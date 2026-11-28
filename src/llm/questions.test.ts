@@ -19,7 +19,7 @@ const air = (band: AqiBand, aqi: number): AirReading => ({
 const day = (d: string) =>
   Array.from({ length: 24 }, (_, h) => ({
     time: `${d}T${String(h).padStart(2, '0')}:00`,
-    pm25: h === 15 ? 20 : h === 19 ? 200 : 100,
+    pm25: ({ 15: 20, 19: 200 } as Record<number, number>)[h] ?? 100,
   }));
 const forecast: Forecast = {
   hours: [...day('2026-11-22'), ...day('2026-11-23')],

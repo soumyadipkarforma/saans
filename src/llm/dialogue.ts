@@ -1,11 +1,13 @@
 import { t } from '../i18n/i18n';
 import { minutesSince } from '../time';
-import type { AirReading, AssistantTurn, Lang, Member, Profile } from '../types';
+import type { AirReading, AssistantTurn, Lang, Location, Member, Profile } from '../types';
+import { placeName } from './area';
 import { FOLLOW_UP_CHIPS, HOUSEHOLD_CHIPS, OUTDOOR_CHIPS, TRAVEL_CHIPS } from './templates';
 
 const LANGS: Lang[] = ['en', 'hi'];
 
-export const isChip = (key: string, text: string) => LANGS.some((l) => text === t(key, {}, l));
+export const isChip = (key: string, text: string): boolean =>
+  LANGS.some((l) => text === t(key, {}, l));
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const sameSpot = (a?: Profile['location'], b?: Profile['location']) =>
@@ -61,12 +63,12 @@ export function acknowledge(i: {
 export function airLine(
   lang: Lang,
   air: AirReading,
-  city: string,
   now: Date,
   prev: AssistantTurn | null,
-  at?: Profile['location'],
+  at: Location,
 ): string {
   if (prev?.air?.aqi === air.aqi && sameSpot(prev.profile.location, at)) return '';
+  const city = placeName(at);
   const min = minutesSince(air.observedAt, now);
   return t(
     'dialogue.air',

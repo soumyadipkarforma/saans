@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { RefObject, JSX } from 'react';
 import styles from './App.module.css';
 import { useLang, useT } from './i18n/i18n';
 import { THEMES, useTheme } from './theme';
@@ -40,7 +40,7 @@ export function Header({
   hasKey: boolean;
   onOpenKey: () => void;
   aiButton: RefObject<HTMLButtonElement | null>;
-}) {
+}): JSX.Element {
   const tr = useT();
   const { lang, setLang } = useLang();
   const { theme, setTheme } = useTheme();

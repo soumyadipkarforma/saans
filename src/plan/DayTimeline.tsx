@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import type { Activity, PlanBlock } from '../types';
 import { activityName, adviceText, formatHour, reasonText } from './copy';
@@ -8,7 +9,7 @@ interface Props {
   activities: Activity[];
 }
 
-export function DayTimeline({ blocks, activities }: Props) {
+export function DayTimeline({ blocks, activities }: Props): JSX.Element {
   const tr = useT();
   const filled = blocks.filter((block) => block.items.length > 0);
   if (filled.length === 0) return <p className={styles.empty}>{tr('plan.noActivities')}</p>;

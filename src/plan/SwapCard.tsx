@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import type { Swap } from '../types';
 import { swapHeadline } from './copy';
@@ -9,7 +9,7 @@ interface Props {
   activity: string;
 }
 
-export function SwapCard({ swap, activity }: Props) {
+export function SwapCard({ swap, activity }: Props): JSX.Element {
   const tr = useT();
   const [open, setOpen] = useState(false);
   const reasonId = useId();

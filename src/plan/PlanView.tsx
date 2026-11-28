@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import type { Activity, DayPlan } from '../types';
 import { AtHomeCard } from './AtHomeCard';
@@ -12,7 +13,7 @@ interface Props {
 }
 
 // Default export so App can load this screen lazily with React.lazy.
-export default function PlanView({ plan, activities }: Props) {
+export default function PlanView({ plan, activities }: Props): JSX.Element {
   const tr = useT();
   return (
     <section aria-labelledby="plan-heading" className={styles.plan}>

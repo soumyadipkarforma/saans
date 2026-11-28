@@ -95,7 +95,7 @@ Requires Node 22 or later (see `.nvmrc`).
 
 - 486 unit tests (Vitest), about 95% statement and 89% branch coverage; `src/engine` is held at 100% by a coverage gate.
 - One Playwright end-to-end test drives the built app (Open-Meteo answered locally) and runs axe on the result.
-- Static analysis: ESLint with typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, jsx-a11y and react-hooks, zero warnings allowed; TypeScript `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns` and `noImplicitOverride`; Prettier checked in CI.
+- Static analysis: ESLint with typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, jsx-a11y and react-hooks, plus limits on app code (cyclomatic complexity 15, 5 parameters, nesting depth 3, 300 lines per file, explicit return types on exports, no nested ternaries), zero warnings allowed; TypeScript `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns` and `noImplicitOverride`; Prettier checked in CI.
 - Tests never call the network: Open-Meteo responses come from fixtures in `src/data/fixtures/`.
 - Time-zone safety: tests run with `TZ=UTC` and forecast hours are kept in India time (IST), so the advice is right wherever the code runs.
 
@@ -128,7 +128,7 @@ With a Gemini key, Gemini answers in its own words. If it states a number no too
 
 ## Quality checks
 
-Lighthouse (production build, desktop): Performance 99, Accessibility 100, Best Practices 100, SEO 91 (the only SEO miss is `robots.txt`, which GitHub Pages serves from the user site root, not the project). axe-core finds no WCAG 2.1 AA violations before or after a demo conversation, in both the dark and the light theme (switch in the header; the default follows your device).
+Lighthouse (production build, desktop): Performance 99, Accessibility 100, Best Practices 100, SEO 100 when served from a site root (on a GitHub Pages project site, `robots.txt` lives at the user site root instead). axe-core finds no WCAG 2.1 AA violations before or after a demo conversation, in both the dark and the light theme (switch in the header; the default follows your device).
 
 ## Deployment
 

@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import { minutesSince } from '../time';
 import type { AirReading } from '../types';
@@ -8,7 +9,7 @@ interface Props {
   now: Date;
 }
 
-export function SourceBadge({ air, now }: Props) {
+export function SourceBadge({ air, now }: Props): JSX.Element {
   const tr = useT();
   const minutes = minutesSince(air.fetchedAt, now);
   return (

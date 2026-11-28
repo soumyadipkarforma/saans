@@ -126,24 +126,29 @@ function misattributed(reply: string, facts: Readings): boolean {
         current = kind;
         return false;
       }
-      const next = words[i + 1] ?? '';
-      const clock = /^(\d{1,2}):(\d{2})$/.exec(w);
-      const suffixed = /^(\d{1,2})(?::(\d{2}))?(a|p)\.?m\.?\W*$/.exec(w);
-      const spaced = /^(\d{1,2})$/.exec(w) && MERIDIEM.exec(next);
-      if (clock && !MERIDIEM.test(next)) {
-        const h = Number(clock[1]); // no am/pm given: either half of the day may be meant
-        return !(facts.hours.has(h) || facts.hours.has((h + 12) % 24));
-      }
-      if (clock || suffixed || spaced) {
-        const h = Number((clock ?? suffixed ?? /^\d+/.exec(w))?.[1] ?? w);
-        const pm = (suffixed?.[3] ?? MERIDIEM.exec(next)?.[1]) === 'p';
-        return !facts.hours.has(to24(h, pm));
-      }
+      const time = badClockTime(w, words[i + 1] ?? '', facts.hours);
+      if (time !== null) return time;
       return (w.match(new RegExp(NUM, 'g')) ?? []).some(
         (n) => !facts[current as 'aqi'].has(Number(n)),
       );
     });
   });
+}
+
+// For a clock time ("18:00", "6pm", "6 pm"): true when its hour is not one the turn produced.
+// Null when the word is not a clock time at all.
+function badClockTime(w: string, next: string, hours: Set<number>): boolean | null {
+  const clock = /^(\d{1,2}):(\d{2})$/.exec(w);
+  const suffixed = /^(\d{1,2})(?::(\d{2}))?(a|p)\.?m\.?\W*$/.exec(w);
+  const spaced = /^(\d{1,2})$/.exec(w) && MERIDIEM.exec(next);
+  if (clock && !MERIDIEM.test(next)) {
+    const h = Number(clock[1]); // no am/pm given: either half of the day may be meant
+    return !(hours.has(h) || hours.has((h + 12) % 24));
+  }
+  if (!clock && !suffixed && !spaced) return null;
+  const h = Number((clock ?? suffixed ?? /^\d+/.exec(w))?.[1] ?? w);
+  const pm = (suffixed?.[3] ?? MERIDIEM.exec(next)?.[1]) === 'p';
+  return !hours.has(to24(h, pm));
 }
 
 // The caller substitutes the template reply when `guarded` is true.

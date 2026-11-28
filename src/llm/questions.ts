@@ -79,78 +79,87 @@ const hourBand = (pm25: number) => bandFor(computeAqi(pm25, null)?.aqi ?? AQI_MA
 const nextDay = (day: string) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
+type Say = (key: string, p?: Record<string, string | number>) => string;
+type Answer = (c: QuestionContext, say: Say, band: string) => string;
+const [FIRST_HOUR, LAST_HOUR] = REASONABLE_HOURS;
+const EXERCISE_RATIO = round(
+  BREATHING_RATE_M3_PER_H.adult.moderate / BREATHING_RATE_M3_PER_H.adult.light,
+  1,
+);
+
+function mask(c: QuestionContext, say: Say, band: string): string {
+  if (atLeast(c.air.band, MASK_FROM_BAND)) {
+    return say('q.maskYes', { band, cut: round((1 - MASK_FACTORS.n95) * 100, 0) });
+  }
+  return say(atLeast(c.air.band, 'moderate') ? 'q.maskSensitive' : 'q.maskNo', { band });
+}
+
+function windows(c: QuestionContext, say: Say): string {
+  const tips = c.plan.indoorAirTips.filter((x) => x.key === 'airOut' || x.key === 'windowsShut');
+  return tips.length > 0 ? tips.map((x) => tipText(x, say)).join(' ') : say('q.windowsNone');
+}
+
+function tomorrow(c: QuestionContext, say: Say): string {
+  const opts = {
+    fromHour: FIRST_HOUR,
+    toHour: LAST_HOUR,
+    lengthH: 1,
+    day: nextDay(c.now.slice(0, 10)),
+  };
+  const best = c.forecast ? bestWindow(c.forecast.hours, opts) : null;
+  const worst = c.forecast ? worstWindow(c.forecast.hours, opts) : null;
+  if (!best || !worst) return say('q.noForecast');
+  return say('q.tomorrow', {
+    best: formatHour(best.startHour),
+    bestBand: say(`band.${hourBand(best.meanPm25)}`),
+    worst: formatHour(worst.startHour),
+    worstBand: say(`band.${hourBand(worst.meanPm25)}`),
+  });
+}
+
+// The cleanest hour still ahead today, or null when the day is over or there is no forecast.
+function cleanestHourLeft(c: QuestionContext) {
+  const hourNow = Number(c.now.slice(11, 13));
+  if (!c.forecast || hourNow >= LAST_HOUR) return null;
+  return bestWindow(c.forecast.hours, {
+    fromHour: Math.max(FIRST_HOUR, hourNow + 1),
+    toHour: LAST_HOUR,
+    lengthH: 1,
+    day: c.now.slice(0, 10),
+  });
+}
+
+function outside(c: QuestionContext, say: Say, band: string): string {
+  const limit = MAX_OUTDOOR_BAND[c.plan.sensitive ? 'sensitive' : 'general'];
+  const hard = /\brun\b|jog|exercise|workout|gym|दौड़/i.test(c.text);
+  const note = hard ? ` ${say('q.exerciseNote', { ratio: EXERCISE_RATIO })}` : '';
+  if (within(c.air.band, limit)) return `${say('q.outsideYes', { band })}${note}`;
+  const best = cleanestHourLeft(c);
+  const bestBand = best ? hourBand(best.meanPm25) : null;
+  if (best && bestBand && within(bestBand, limit)) {
+    const hour = formatHour(best.startHour);
+    return `${say('q.outsideLater', { band, hour, bestBand: say(`band.${bestBand}`) })}${note}`;
+  }
+  return `${say('q.outsideNo', { band })}${note}`;
+}
+
+const ANSWERS: Record<QuestionKind, Answer> = {
+  health: (_c, say) => say('q.health'),
+  thanks: (_c, say) => say('q.thanks'),
+  help: (_c, say) => say('q.help'),
+  why: (c, say, band) =>
+    say('q.why', { pollutant: say(`pollutant.${c.air.dominantPollutant}`), band }),
+  mask,
+  purifier: (c, say, band) =>
+    say(atLeast(c.air.band, PURIFIER_FROM_BAND) ? 'q.purifierYes' : 'q.purifierMaybe', { band }),
+  windows,
+  airNow: (c, say, band) => say('q.airNow', { city: c.city, band, aqi: c.air.aqi }),
+  tomorrow,
+  outside,
+};
+
 // Every number here comes from the reading, the forecast, the plan or engine constants; words from i18n.
 export function answerQuestion(kind: QuestionKind, c: QuestionContext): string {
-  const say = (key: string, p: Record<string, string | number> = {}) => t(key, p, c.lang);
-  const band = say(`band.${c.air.band}`);
-  const day = c.now.slice(0, 10);
-  const hourNow = Number(c.now.slice(11, 13));
-  const [first, last] = REASONABLE_HOURS;
-
-  switch (kind) {
-    case 'health':
-      return say('q.health');
-    case 'thanks':
-      return say('q.thanks');
-    case 'help':
-      return say('q.help');
-    case 'why':
-      return say('q.why', { pollutant: say(`pollutant.${c.air.dominantPollutant}`), band });
-    case 'mask': {
-      if (atLeast(c.air.band, MASK_FROM_BAND)) {
-        return say('q.maskYes', { band, cut: round((1 - MASK_FACTORS.n95) * 100, 0) });
-      }
-      return say(atLeast(c.air.band, 'moderate') ? 'q.maskSensitive' : 'q.maskNo', { band });
-    }
-    case 'purifier':
-      return say(atLeast(c.air.band, PURIFIER_FROM_BAND) ? 'q.purifierYes' : 'q.purifierMaybe', {
-        band,
-      });
-    case 'windows': {
-      const tips = c.plan.indoorAirTips.filter(
-        (x) => x.key === 'airOut' || x.key === 'windowsShut',
-      );
-      return tips.length > 0 ? tips.map((x) => tipText(x, say)).join(' ') : say('q.windowsNone');
-    }
-    case 'airNow':
-      return say('q.airNow', { city: c.city, band, aqi: c.air.aqi });
-    case 'tomorrow': {
-      const opts = { fromHour: first, toHour: last, lengthH: 1, day: nextDay(day) };
-      const best = c.forecast ? bestWindow(c.forecast.hours, opts) : null;
-      const worst = c.forecast ? worstWindow(c.forecast.hours, opts) : null;
-      if (!best || !worst) return say('q.noForecast');
-      return say('q.tomorrow', {
-        best: formatHour(best.startHour),
-        bestBand: say(`band.${hourBand(best.meanPm25)}`),
-        worst: formatHour(worst.startHour),
-        worstBand: say(`band.${hourBand(worst.meanPm25)}`),
-      });
-    }
-    case 'outside': {
-      const limit = MAX_OUTDOOR_BAND[c.plan.sensitive ? 'sensitive' : 'general'];
-      const hard = /\brun\b|jog|exercise|workout|gym|दौड़/i.test(c.text);
-      const ratio = round(
-        BREATHING_RATE_M3_PER_H.adult.moderate / BREATHING_RATE_M3_PER_H.adult.light,
-        1,
-      );
-      const note = hard ? ` ${say('q.exerciseNote', { ratio })}` : '';
-      if (within(c.air.band, limit)) {
-        return `${say('q.outsideYes', { band })}${note}`;
-      }
-      const best =
-        c.forecast && hourNow < last
-          ? bestWindow(c.forecast.hours, {
-              fromHour: Math.max(first, hourNow + 1),
-              toHour: last,
-              lengthH: 1,
-              day,
-            })
-          : null;
-      const bestBand = best ? hourBand(best.meanPm25) : null;
-      if (best && bestBand && within(bestBand, limit)) {
-        return `${say('q.outsideLater', { band, hour: formatHour(best.startHour), bestBand: say(`band.${bestBand}`) })}${note}`;
-      }
-      return `${say('q.outsideNo', { band })}${note}`;
-    }
-  }
+  const say: Say = (key, p = {}) => t(key, p, c.lang);
+  return ANSWERS[kind](c, say, say(`band.${c.air.band}`));
 }

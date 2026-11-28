@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import type { AirReading } from '../types';
 import { SourceBadge } from './SourceBadge';
@@ -12,7 +13,7 @@ interface Props {
   city?: string | undefined;
 }
 
-export function AqiCard({ air, status, now, city }: Props) {
+export function AqiCard({ air, status, now, city }: Props): JSX.Element {
   const tr = useT();
   const title = city ? tr('aqi.titleCity', { city }) : tr('aqi.title');
 

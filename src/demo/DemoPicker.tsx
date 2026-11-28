@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import styles from './demo.module.css';
 import { DEMO_FAMILIES, type DemoFamily } from './families';
@@ -7,7 +8,7 @@ interface Props {
   disabled: boolean;
 }
 
-export function DemoPicker({ onPick, disabled }: Props) {
+export function DemoPicker({ onPick, disabled }: Props): JSX.Element {
   const tr = useT();
   return (
     <section aria-labelledby="demo-heading" className={styles.block}>

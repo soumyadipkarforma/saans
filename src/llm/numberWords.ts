@@ -111,7 +111,7 @@ export function spellOut(text: string, minTotal = 11): string {
   let run: { start: number; end: number; total: number; current: number } | null = null;
   const flush = () => {
     if (run && run.total + run.current >= minTotal) {
-      out += src.slice(copied, run.start) + ` ${run.total + run.current} `;
+      out += `${src.slice(copied, run.start)} ${run.total + run.current} `;
       copied = run.end;
     }
     run = null;

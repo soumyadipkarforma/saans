@@ -51,10 +51,10 @@ export async function answerArea(
 }
 
 // "Dwarka, Delhi" once an area is known, else just the city.
-export const placeName = (l: Location) => (l.area ? `${l.area}, ${l.city}` : l.city);
+export const placeName = (l: Location): string => (l.area ? `${l.area}, ${l.city}` : l.city);
 
 const GREETING =
   /^(hi+|hello+|hey+|hiya|yo|namaste|namaskar|good (morning|afternoon|evening)|नमस्ते|नमस्कार|हेलो|हाय)\b/i;
 // A greeting on its own ("hi there", "hello Saans"), not "hi, I live in Pune".
-export const isGreeting = (text: string) =>
+export const isGreeting = (text: string): boolean =>
   GREETING.test(text.trim()) && text.trim().split(/\s+/).length <= 4 && !text.includes(',');

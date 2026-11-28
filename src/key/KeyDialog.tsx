@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { useT } from '../i18n/i18n';
 import styles from './KeyDialog.module.css';
 import { keyStore } from './keyStore';
@@ -12,7 +12,7 @@ interface Props {
 const KEY_URL = 'https://aistudio.google.com/apikey';
 
 // A native modal dialog: the browser traps focus inside it and the rest of the page is inert.
-export function KeyDialog({ open, onClose, onChange }: Props) {
+export function KeyDialog({ open, onClose, onChange }: Props): JSX.Element {
   const tr = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const [value, setValue] = useState('');
