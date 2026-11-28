@@ -78,7 +78,9 @@ afterEach(() => {
 describe('mic UI', () => {
   it('shows a note and keeps typing when speech recognition is unsupported', () => {
     render(<App assistant={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /Start live conversation/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Start live conversation/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/Voice input is not available/)).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toBeInTheDocument();
   });
@@ -96,7 +98,9 @@ describe('mic UI', () => {
     expect(FakeRecognition.last?.lang).toBe('en-IN');
     expect(FakeRecognition.last?.start).toHaveBeenCalled();
     expect(
-      screen.getByRole('button', { name: `${t('mic.label', {}, 'en')}: ${t('live.listening', {}, 'en')}` }),
+      screen.getByRole('button', {
+        name: `${t('mic.label', {}, 'en')}: ${t('live.listening', {}, 'en')}`,
+      }),
     ).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(t('live.listening', {}, 'en'));
   });

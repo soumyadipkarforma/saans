@@ -6,12 +6,13 @@ import { Chips } from './chat/Chips';
 import { MessageList } from './chat/MessageList';
 import { useConversation, type Assistant } from './chat/useConversation';
 import { createAirService } from './data/airService';
+import { Header } from './Header';
 import { DemoPicker } from './demo/DemoPicker';
 import type { DemoFamily } from './demo/families';
 import { TrySaying } from './demo/TrySaying';
 import { useScript } from './demo/useScript';
 import { searchIndia } from './data/geocode';
-import { t, useLang, useT } from './i18n/i18n';
+import { t, useT } from './i18n/i18n';
 import { KeyDialog } from './key/KeyDialog';
 import { keyStore } from './key/keyStore';
 import { placeName } from './llm/area';
@@ -26,28 +27,6 @@ const PlanView = lazy(() => import('./plan/PlanView'));
 
 const REPO_URL = 'https://github.com/soumyadipkarforma/saans';
 const airService = createAirService();
-const LANGS = ['en', 'hi'] as const;
-
-function LanguageToggle() {
-  const { lang, setLang } = useLang();
-  const tr = useT();
-  return (
-    <div role="group" aria-label={tr('header.language')} className={styles.toggle}>
-      {LANGS.map((code) => (
-        <button
-          key={code}
-          type="button"
-          aria-pressed={lang === code}
-          lang={code}
-          className={styles.toggleButton}
-          onClick={() => setLang(code)}
-        >
-          {tr(`lang.${code}`)}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function App({ assistant: injected }: { assistant?: Assistant }) {
   const tr = useT();
@@ -152,21 +131,7 @@ export function App({ assistant: injected }: { assistant?: Assistant }) {
       <a className="skip-link" href="#main">
         {tr('skip.toMain')}
       </a>
-      <header className={styles.header}>
-        <h1>{tr('app.name')}</h1>
-        <div className={styles.headerTools}>
-          <button
-            ref={aiButton}
-            type="button"
-            aria-haspopup="dialog"
-            className={styles.aiButton}
-            onClick={() => setKeyOpen(true)}
-          >
-            {tr(hasKey ? 'header.aiOn' : 'header.aiOff')}
-          </button>
-          <LanguageToggle />
-        </div>
-      </header>
+      <Header hasKey={hasKey} onOpenKey={() => setKeyOpen(true)} aiButton={aiButton} />
       <KeyDialog
         open={keyOpen}
         onChange={setHasKey}

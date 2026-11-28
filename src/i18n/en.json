@@ -245,5 +245,8 @@
   "q.outsideNo": "I'd stay in today. The air is {band} and it doesn't clear enough later. Try indoor exercise instead, and keep the windows shut.",
   "q.exerciseNote": "Running or hard exercise makes you breathe in about {ratio} times as much smog as a gentle walk, so keep it light.",
   "q.didntCatch": "I didn't quite catch that. You can ask things like: is it safe to go for a run, do I need a mask, what about tomorrow, or why is the air so bad?",
-  "q.notUnderstood": "Sorry, I didn't catch that."
+  "q.notUnderstood": "Sorry, I didn't catch that.",
+  "header.theme": "Theme",
+  "theme.dark": "Dark",
+  "theme.light": "Light"
 }

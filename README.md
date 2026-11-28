@@ -125,7 +125,7 @@ With a Gemini key, Gemini answers in its own words. If it states a number no too
 
 ## Quality checks
 
-Lighthouse (production build, desktop): Performance 99, Accessibility 100, Best Practices 100, SEO 91 (the only SEO miss is `robots.txt`, which GitHub Pages serves from the user site root, not the project). axe-core finds no WCAG 2.1 AA violations before or after a demo conversation.
+Lighthouse (production build, desktop): Performance 99, Accessibility 100, Best Practices 100, SEO 91 (the only SEO miss is `robots.txt`, which GitHub Pages serves from the user site root, not the project). axe-core finds no WCAG 2.1 AA violations before or after a demo conversation, in both the dark and the light theme (switch in the header; the default follows your device).
 
 ## Deployment
 

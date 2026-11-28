@@ -5,7 +5,7 @@ import { t } from '../i18n/i18n';
 import { istNow } from '../time';
 import type { AssistantTurn, Location, Profile } from '../types';
 import type { Assistant } from '../chat/useConversation';
-import { findArea, isGreeting, placeName } from './area';
+import { answerArea, isGreeting, placeName } from './area';
 import { acknowledge, airLine, isChip, nextStep } from './dialogue';
 import { answerFollowUp, followUpKind } from './followUps';
 import { placeCandidates } from './places';
@@ -35,6 +35,36 @@ export async function findPlace(
   // Someone who meant the other one can say "Delhi, Madhya Pradesh".
   if (exact.length > 0 || exactOnly) return exact.slice(0, 1);
   return found;
+}
+
+// What to look up as a place: named places in a sentence, plus the whole text when it is a bare
+// name or a "City, State" chip. The flag means only an exact city-name match counts.
+function placeQueries(text: string, question: boolean, hasQuick: boolean): [string, boolean][] {
+  const words = text.split(/\s+/).length;
+  const labelLike =
+    text.includes(',') && (text.split(',')[0] ?? '').trim().split(/\s+/).length <= 3;
+  const bare =
+    !question && text.length <= MAX_PLACE_CHARS && ((words <= 3 && !hasQuick) || labelLike);
+  const tries = placeCandidates(text).map((c): [string, boolean] => [c, true]);
+  if (bare) tries.splice(labelLike ? 0 : tries.length, 0, [text, false]);
+  return tries;
+}
+
+// First query with a hit wins; a network failure is reported, not thrown.
+async function searchPlaces(
+  geocode: typeof searchIndia,
+  tries: [string, boolean][],
+  exact: boolean,
+): Promise<{ found: Location[]; failed: boolean }> {
+  try {
+    for (const [query, exactOnly] of tries) {
+      const found = await findPlace(geocode, query, exactOnly || exact);
+      if (found.length > 0) return { found, failed: false };
+    }
+    return { found: [], failed: false };
+  } catch {
+    return { found: [], failed: true };
+  }
 }
 
 export function createDegradedAssistant(deps: {
@@ -76,55 +106,31 @@ export function createDegradedAssistant(deps: {
     if (greeting && !profile.location) return turn({ reply: say('reply.greet') });
 
     // Right after the city, Saans asks which part of it; the answer moves the reading to that area.
-    let areaAck = '';
-    let areaTried = false;
     const areaAsked =
       profile.location?.area === undefined &&
       (prev?.chips.some((c) => isChip('chip.skipArea', c)) ?? false);
     const city = profile.location;
-    if (areaAsked && city) {
-      if (isChip('chip.skipArea', text)) {
-        next = { ...next, location: { ...city, area: '' } };
-        areaAck = t('ack.areaSkip', { city: city.city }, lang);
-      } else if (!kind && !intent) {
-        const short = text.split(/\s+/).length <= 4 && !hasQuick;
-        const queries = [...(short ? [text] : []), ...placeCandidates(text)];
-        for (const q of queries) {
-          areaTried = true;
-          const hit = await findArea(deps.geocode, q, city).catch(() => null);
-          if (hit) {
-            next = { ...next, location: hit };
-            areaAck = t('ack.area', { area: hit.area ?? '' }, lang);
-            break;
-          }
-        }
-      }
+    const area =
+      areaAsked && city
+        ? await answerArea(deps.geocode, text, city, {
+            skip: isChip('chip.skipArea', text),
+            search: !kind && !intent,
+            hasQuick,
+          })
+        : null;
+    let areaAck = '';
+    if (area?.location && area.key) {
+      next = { ...next, location: area.location };
+      areaAck = t(area.key, { city: city?.city ?? '', area: area.location.area ?? '' }, lang);
     }
 
     // A city can sit inside a sentence, so try named places first, then the whole text if it is a bare name or "City, State".
     const mayBePlace = text !== '' && !followUp && intent === null && !greeting && !areaAck;
-    const words = text.split(/\s+/).length;
-    const labelLike =
-      text.includes(',') && (text.split(',')[0] ?? '').trim().split(/\s+/).length <= 3;
-    const bare =
-      !question && text.length <= MAX_PLACE_CHARS && ((words <= 3 && !hasQuick) || labelLike);
-    const tries: [string, boolean][] = [
-      ...placeCandidates(text).map((c): [string, boolean] => [c, true]),
-    ];
-    if (bare) tries.splice(labelLike ? 0 : tries.length, 0, [text, false]);
+    const tries = placeQueries(text, question !== null, hasQuick);
     if (mayBePlace && (tries.length > 0 || (!hasQuick && profile.location))) {
       // With a city already set, only an exact city-name hit switches it; anything else is chat.
       const current = profile.location;
-      let found: Location[] = [];
-      let failed = false;
-      try {
-        for (const [query, exactOnly] of tries) {
-          found = await findPlace(deps.geocode, query, exactOnly || current !== undefined);
-          if (found.length > 0) break;
-        }
-      } catch {
-        failed = true;
-      }
+      const { found, failed } = await searchPlaces(deps.geocode, tries, current !== undefined);
       if (current) {
         const stay = found.some((l) => l.lat === current.lat && l.lon === current.lon);
         if (found.length === 1 && !stay) next = { ...next, location: found[0] };
@@ -144,7 +150,7 @@ export function createDegradedAssistant(deps: {
     // An unanswered area question is asked once: whatever came back, the whole city is used from here on.
     if (areaAsked && next.location === profile.location && city) {
       next = { ...next, location: { ...city, area: '' } };
-      if (areaTried) {
+      if (area?.tried) {
         areaAck = t('ack.areaMissing', { city: city.city }, lang);
         hint = '';
       }

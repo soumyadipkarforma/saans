@@ -1,5 +1,6 @@
 import type { searchIndia } from '../data/geocode';
 import type { Location } from '../types';
+import { placeCandidates } from './places';
 
 // An area must sit this close to the chosen city to count as part of it (Delhi NCR spans about 50 km).
 const MAX_AREA_KM = 45;
@@ -28,6 +29,25 @@ export async function findArea(
   const hit = near[0]?.l;
   if (!hit || hit.city.toLowerCase() === city.city.toLowerCase()) return null;
   return { ...city, area: hit.city, lat: hit.lat, lon: hit.lon };
+}
+
+// The reply to "which part of the city?": the skip chip, an area found near the city, or nothing.
+// `tried` says a lookup ran and missed, so the reply can admit it.
+export async function answerArea(
+  geocode: typeof searchIndia,
+  text: string,
+  city: Location,
+  o: { skip: boolean; search: boolean; hasQuick: boolean },
+): Promise<{ location?: Location; key?: 'ack.area' | 'ack.areaSkip'; tried: boolean }> {
+  if (o.skip) return { location: { ...city, area: '' }, key: 'ack.areaSkip', tried: false };
+  if (!o.search) return { tried: false };
+  const short = text.split(/\s+/).length <= 4 && !o.hasQuick;
+  const queries = [...(short ? [text] : []), ...placeCandidates(text)];
+  for (const q of queries) {
+    const hit = await findArea(geocode, q, city).catch(() => null);
+    if (hit) return { location: hit, key: 'ack.area', tried: true };
+  }
+  return { tried: queries.length > 0 };
 }
 
 // "Dwarka, Delhi" once an area is known, else just the city.

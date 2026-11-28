@@ -58,7 +58,12 @@
   height: 6.5rem;
   border: none;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #7ee787, #2ea043 60%, #0f5323);
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--orb-light),
+    var(--orb-mid) 60%,
+    var(--orb-dark)
+  );
   cursor: pointer;
   box-shadow: 0 0 0 0 rgb(46 160 67 / 0.4);
 }
@@ -80,7 +85,7 @@
 
 .thinking {
   animation: spin 1.6s linear infinite;
-  background: conic-gradient(#2ea043, #7ee787, #2ea043);
+  background: conic-gradient(var(--orb-mid), var(--orb-light), var(--orb-mid));
 }
 
 .speaking .core {
