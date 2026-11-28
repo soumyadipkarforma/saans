@@ -126,6 +126,8 @@ export function createDegradedAssistant(deps: {
 
     // A city can sit inside a sentence, so try named places first, then the whole text if it is a bare name or "City, State".
     const mayBePlace = text !== '' && !followUp && intent === null && !greeting && !areaAck;
+    // The user named the city already set: understood, nothing to change.
+    let sameCity = false;
     const tries = placeQueries(text, question !== null, hasQuick);
     if (mayBePlace && (tries.length > 0 || (!hasQuick && profile.location))) {
       // With a city already set, only an exact city-name hit switches it; anything else is chat.
@@ -133,6 +135,7 @@ export function createDegradedAssistant(deps: {
       const { found, failed } = await searchPlaces(deps.geocode, tries, current !== undefined);
       if (current) {
         const stay = found.some((l) => l.lat === current.lat && l.lon === current.lon);
+        sameCity = stay;
         if (found.length === 1 && !stay) next = { ...next, location: found[0] };
         else if (found.length > 1 && !stay) {
           return turn({ reply: say('reply.pickCity'), chips: found.map(label), candidates: found });
@@ -211,7 +214,7 @@ export function createDegradedAssistant(deps: {
           now: istNow(now),
         });
         // Answer first, then keep the conversation going with whatever is still missing.
-        const more = !ready && !cityNew ? ` ${step.text}` : '';
+        const more = ready ? '' : ` ${step.text}`;
         const lead = cityNew
           ? `${airLine(lang, air, placeName(location), now, null, location)} `
           : '';
@@ -248,6 +251,7 @@ export function createDegradedAssistant(deps: {
         !ack &&
         !hasQuick &&
         !cityNew &&
+        !sameCity &&
         !greeting &&
         !isChip('chip.noOutdoors', text);
       if (lost) hint = '';

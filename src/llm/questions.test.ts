@@ -63,12 +63,22 @@ describe('questionKind', () => {
   ])('%s → %s', (text, kind) => expect(questionKind(text)).toBe(kind));
 
   it('ignores statements that only mention a keyword', () => {
+    expect(questionKind('Great, I live in Pune')).toBeNull();
     expect(questionKind('We go for an evening walk')).toBeNull();
     expect(questionKind('I have a meeting tomorrow')).toBeNull();
   });
 });
 
 describe('answerQuestion', () => {
+  it('outside: an hour ending after 21:00 is not offered, matching the planner', () => {
+    const late: Forecast = {
+      ...forecast,
+      hours: forecast.hours.map((h) => ({ ...h, pm25: h.time.endsWith('T21:00') ? 20 : 150 })),
+    };
+    const r = answerQuestion('outside', ctx({ forecast: late, now: '2026-11-22T19:00' }));
+    expect(r).not.toContain('21:00');
+  });
+
   it('mask advice follows the band, with the N95 cut from the engine factor', () => {
     expect(answerQuestion('mask', ctx())).toContain('N95');
     expect(answerQuestion('mask', ctx())).toContain('70%');

@@ -64,7 +64,7 @@ function playAt5(
   const best = c.forecast
     ? bestWindow(c.forecast.hours, {
         fromHour: Math.max(first, hourNow),
-        toHour: last + 1,
+        toHour: last,
         lengthH: 1,
         day,
       })

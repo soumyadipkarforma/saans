@@ -74,6 +74,19 @@ function setup(getAir?: ReturnType<typeof createAirService>['getAir']) {
 }
 
 describe('degraded assistant', () => {
+  it('a question that sets the city still asks the next question', async () => {
+    const { ask } = setup();
+    const turn = await ask('how is the air in Mumbai?');
+    expect(turn.profile.location?.city).toBe('Mumbai');
+    expect(turn.reply).toContain('Which part of Mumbai');
+  });
+
+  it('naming the city already set is understood, not admitted as missed', async () => {
+    const { ask } = setup();
+    const turn = await ask('Delhi', { ...empty, location: delhi, household: [adult] });
+    expect(turn.reply).not.toContain("didn't catch");
+  });
+
   it('Delhi gives a reading, a plan and a source-bearing reply', async () => {
     const { ask } = setup();
     const turn = await ask('Delhi');

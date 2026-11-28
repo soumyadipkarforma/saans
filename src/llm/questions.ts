@@ -34,7 +34,6 @@ const ALWAYS: [RegExp, QuestionKind][] = [
     /\bcough|breathless|can'?t breathe|chest|wheez|\beyes? (?:burn|itch|water)|symptom|खाँसी|खांसी|सीने|आँखों में जलन/i,
     'health',
   ],
-  [/^(?:thanks|thank you|thx|ty|great|cool|ok thanks)\b|धन्यवाद|शुक्रिया/i, 'thanks'],
   [/\bmask|n95|मास्क/i, 'mask'],
   [/purifier|air filter|hepa|प्यूरीफायर/i, 'purifier'],
 ];
@@ -50,7 +49,11 @@ const ASKED: [RegExp, QuestionKind][] = [
   [/help|what can you|who are you|मदद/i, 'help'],
 ];
 
+// Only a short reply counts as thanks: "Great, I live in Pune" is not one.
+const THANKS = /^(?:thanks|thank you|thx|ty|great|cool|ok thanks)\b|धन्यवाद|शुक्रिया/i;
+
 export function questionKind(text: string): QuestionKind | null {
+  if (THANKS.test(text.trim()) && text.trim().split(/\s+/).length <= 3) return 'thanks';
   const always = ALWAYS.find(([re]) => re.test(text))?.[1];
   if (always) return always;
   if (!ASKING.test(text.trim())) return null;
@@ -112,7 +115,7 @@ export function answerQuestion(kind: QuestionKind, c: QuestionContext): string {
     case 'airNow':
       return say('q.airNow', { city: c.city, band, aqi: c.air.aqi });
     case 'tomorrow': {
-      const opts = { fromHour: first, toHour: last + 1, lengthH: 1, day: nextDay(day) };
+      const opts = { fromHour: first, toHour: last, lengthH: 1, day: nextDay(day) };
       const best = c.forecast ? bestWindow(c.forecast.hours, opts) : null;
       const worst = c.forecast ? worstWindow(c.forecast.hours, opts) : null;
       if (!best || !worst) return say('q.noForecast');
@@ -138,7 +141,7 @@ export function answerQuestion(kind: QuestionKind, c: QuestionContext): string {
         c.forecast && hourNow < last
           ? bestWindow(c.forecast.hours, {
               fromHour: Math.max(first, hourNow + 1),
-              toHour: last + 1,
+              toHour: last,
               lengthH: 1,
               day,
             })
